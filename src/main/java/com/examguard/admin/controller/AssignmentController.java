@@ -1,8 +1,11 @@
 package com.examguard.admin.controller;
 
+import com.examguard.admin.dto.AssignUserRequest;
+import com.examguard.admin.dto.BulkAssignRequest;
 import com.examguard.admin.service.AssignmentService;
+import com.examguard.common.domain.AssignmentRole;
 import com.examguard.common.dto.AssignmentDto;
-import com.examguard.common.error.ApiException;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -12,7 +15,9 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,23 +34,32 @@ public class AssignmentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AssignmentDto assignUser(@PathVariable UUID id) {
-        throw ApiException.notImplemented("POST /api/exams/" + id + "/assignments");
+    public AssignmentDto assignUser(
+        @PathVariable UUID id,
+        @Valid @RequestBody AssignUserRequest request
+    ) {
+        return assignmentService.assignUser(id, request);
     }
 
     @PostMapping("/bulk")
-    public Map<String, Integer> bulkAssign(@PathVariable UUID id) {
-        throw ApiException.notImplemented("POST /api/exams/" + id + "/assignments/bulk");
+    public Map<String, Integer> bulkAssign(
+        @PathVariable UUID id,
+        @Valid @RequestBody BulkAssignRequest request
+    ) {
+        return assignmentService.bulkAssign(id, request);
     }
 
     @GetMapping
-    public List<AssignmentDto> listAssignments(@PathVariable UUID id) {
-        throw ApiException.notImplemented("GET /api/exams/" + id + "/assignments");
+    public List<AssignmentDto> listAssignments(
+        @PathVariable UUID id,
+        @RequestParam(required = false) AssignmentRole assignmentRole
+    ) {
+        return assignmentService.listAssignments(id, assignmentRole);
     }
 
     @DeleteMapping("/{assignmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAssignment(@PathVariable UUID id, @PathVariable UUID assignmentId) {
-        throw ApiException.notImplemented("DELETE /api/exams/" + id + "/assignments/" + assignmentId);
+        assignmentService.removeAssignment(id, assignmentId);
     }
 }
