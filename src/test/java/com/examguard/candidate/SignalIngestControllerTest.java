@@ -19,6 +19,7 @@ import com.examguard.common.repo.AppUserRepository;
 import com.examguard.common.repo.ExamAssignmentRepository;
 import com.examguard.common.repo.ExamRepository;
 import com.examguard.common.repo.ExamSessionRepository;
+import com.examguard.common.repo.FlagRepository;
 import com.examguard.common.repo.SignalRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -74,6 +75,9 @@ class SignalIngestControllerTest {
     private SignalRepository signalRepository;
 
     @Autowired
+    private FlagRepository flagRepository;
+
+    @Autowired
     private ApplicationEvents applicationEvents;
 
     @Autowired
@@ -122,6 +126,7 @@ class SignalIngestControllerTest {
                 if (!sessionIds.isEmpty()) {
                     signalRepository.deleteBySessionIdIn(sessionIds);
                 }
+                flagRepository.deleteByExamId(activeExam.getId());
                 sessionRepository.deleteByExamId(activeExam.getId());
                 assignmentRepository.deleteByExamId(activeExam.getId());
                 examRepository.deleteById(activeExam.getId());

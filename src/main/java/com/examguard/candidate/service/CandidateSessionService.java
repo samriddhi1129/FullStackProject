@@ -13,4 +13,8 @@ public interface CandidateSessionService {
     SessionSummaryDto ackNotice(UUID sessionId, UUID candidateId, AckNoticeRequest request);
 
     ExamPaperResponse getPaper(UUID sessionId, UUID candidateId);
+
+    SessionSummaryDto endSession(UUID sessionId, UUID candidateId);
+
+    SessionSummaryDto getSession(UUID sessionId, UUID candidateId);
 }

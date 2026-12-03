@@ -45,6 +45,8 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
     private final AccessGuard accessGuard;
     private final ApplicationEventPublisher eventPublisher;
     private final SessionLockStripes lockStripes;
+    private final SessionRateLimiter rateLimiter;
+    private final SessionSequenceTracker sequenceTracker;
     private final TransactionTemplate transactionTemplate;
 
     public CandidateSessionServiceImpl(
@@ -54,6 +56,8 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
         AccessGuard accessGuard,
         ApplicationEventPublisher eventPublisher,
         SessionLockStripes lockStripes,
+        SessionRateLimiter rateLimiter,
+        SessionSequenceTracker sequenceTracker,
         TransactionTemplate transactionTemplate
     ) {
         this.examRepository = examRepository;
@@ -62,6 +66,8 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
         this.accessGuard = accessGuard;
         this.eventPublisher = eventPublisher;
         this.lockStripes = lockStripes;
+        this.rateLimiter = rateLimiter;
+        this.sequenceTracker = sequenceTracker;
         this.transactionTemplate = transactionTemplate;
     }
 
@@ -123,12 +129,16 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
 
     @Override
     public SessionSummaryDto ackNotice(UUID sessionId, UUID candidateId, AckNoticeRequest request) {
-        return lockStripes.withSessionLock(sessionId, () ->
+        SessionUpdateOutcome outcome = lockStripes.withSessionLock(sessionId, () ->
             transactionTemplate.execute(status -> doAckNotice(sessionId, candidateId, request))
         );
+        if (outcome.changedEvent() != null) {
+            eventPublisher.publishEvent(outcome.changedEvent());
+        }
+        return outcome.dto();
     }
 
-    private SessionSummaryDto doAckNotice(UUID sessionId, UUID candidateId, AckNoticeRequest request) {
+    private SessionUpdateOutcome doAckNotice(UUID sessionId, UUID candidateId, AckNoticeRequest request) {
         ExamSession session = requireOwnedSession(sessionId, candidateId);
 
         if (session.getStatus() == SessionStatus.ENDED || session.getStatus() == SessionStatus.ABANDONED) {
@@ -149,19 +159,18 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
             throw new ConflictException(ErrorCode.EXAM_NOT_ACTIVE, "Exam is not active");
         }
 
+        SessionChangedEvent changedEvent = null;
         if (session.getStatus() == SessionStatus.CREATED) {
             Instant now = Instant.now();
             session.setStatus(SessionStatus.ACTIVE);
             session.setNoticeAckedAt(now);
             session.setStartedAt(now);
             session = sessionRepository.save(session);
-            eventPublisher.publishEvent(new SessionChangedEvent(session.getId(), session.getExamId()));
+            changedEvent = new SessionChangedEvent(session.getId(), session.getExamId());
         }
 
-        AppUser candidate = userRepository.findById(candidateId)
-            .orElseThrow(() -> new NotFoundException("Candidate user not found: " + candidateId));
-
-        return DtoMapper.toSessionSummaryDto(session, candidate, null, true);
+        AppUser candidate = loadUser(candidateId);
+        return new SessionUpdateOutcome(DtoMapper.toSessionSummaryDto(session, candidate, null, true), changedEvent);
     }
 
     @Override
@@ -179,9 +188,8 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
             throw new ConflictException(ErrorCode.SESSION_CLOSED, "Session is already closed");
         }
 
-        UUID examId = session.getExamId();
-        Exam exam = examRepository.findById(examId)
-            .orElseThrow(() -> new NotFoundException("Exam not found: " + examId));
+        Exam exam = examRepository.findById(session.getExamId())
+            .orElseThrow(() -> new NotFoundException("Exam not found: " + session.getExamId()));
 
         Instant endsAt = exam.getEndsAt() != null
             ? exam.getEndsAt()
@@ -195,6 +203,41 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
         );
     }
 
+    @Override
+    public SessionSummaryDto endSession(UUID sessionId, UUID candidateId) {
+        SessionUpdateOutcome outcome = lockStripes.withSessionLock(sessionId, () ->
+            transactionTemplate.execute(status -> doEndSession(sessionId, candidateId))
+        );
+        if (outcome.changedEvent() != null) {
+            eventPublisher.publishEvent(outcome.changedEvent());
+        }
+        return outcome.dto();
+    }
+
+    private SessionUpdateOutcome doEndSession(UUID sessionId, UUID candidateId) {
+        ExamSession session = requireOwnedSession(sessionId, candidateId);
+        SessionChangedEvent changedEvent = null;
+
+        if (session.getStatus() != SessionStatus.ENDED && session.getStatus() != SessionStatus.ABANDONED) {
+            session.setStatus(SessionStatus.ENDED);
+            session.setEndedAt(Instant.now());
+            session = sessionRepository.save(session);
+            rateLimiter.evict(sessionId);
+            sequenceTracker.evict(sessionId);
+            changedEvent = new SessionChangedEvent(session.getId(), session.getExamId());
+        }
+
+        AppUser candidate = loadUser(candidateId);
+        return new SessionUpdateOutcome(DtoMapper.toSessionSummaryDto(session, candidate, null, true), changedEvent);
+    }
+
+    @Override
+    public SessionSummaryDto getSession(UUID sessionId, UUID candidateId) {
+        ExamSession session = requireOwnedSession(sessionId, candidateId);
+        AppUser candidate = loadUser(candidateId);
+        return DtoMapper.toSessionSummaryDto(session, candidate, null, true);
+    }
+
     private ExamSession requireOwnedSession(UUID sessionId, UUID candidateId) {
         ExamSession session = sessionRepository.findById(sessionId)
             .orElseThrow(() -> new NotFoundException("Session not found: " + sessionId));
@@ -202,5 +245,13 @@ public class CandidateSessionServiceImpl implements CandidateSessionService {
             throw new ForbiddenException("Session belongs to another candidate");
         }
         return session;
+    }
+
+    private AppUser loadUser(UUID userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new NotFoundException("Candidate user not found: " + userId));
+    }
+
+    private record SessionUpdateOutcome(SessionSummaryDto dto, SessionChangedEvent changedEvent) {
     }
 }

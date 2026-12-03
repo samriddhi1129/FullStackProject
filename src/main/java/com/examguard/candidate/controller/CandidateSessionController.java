@@ -6,7 +6,6 @@ import com.examguard.candidate.dto.StartSessionResponse;
 import com.examguard.candidate.dto.StartSessionResult;
 import com.examguard.candidate.service.CandidateSessionService;
 import com.examguard.common.dto.SessionSummaryDto;
-import com.examguard.common.error.ApiException;
 import com.examguard.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -53,11 +52,11 @@ public class CandidateSessionController {
 
     @PostMapping("/sessions/{id}/end")
     public SessionSummaryDto endSession(@PathVariable UUID id) {
-        throw ApiException.notImplemented("POST /api/sessions/" + id + "/end");
+        return sessionService.endSession(id, CurrentUser.id());
     }
 
     @GetMapping("/sessions/{id}")
     public SessionSummaryDto getSession(@PathVariable UUID id) {
-        throw ApiException.notImplemented("GET /api/sessions/" + id);
+        return sessionService.getSession(id, CurrentUser.id());
     }
 }

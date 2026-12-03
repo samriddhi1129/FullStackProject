@@ -1,0 +1,32 @@
+spring:
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+examguard:
+  candidate:
+    abandon-timeout-seconds: 300
+    abandon-check-interval-ms: 60000
+  scoring:
+    r1-overlay-points: 60
+    r1-min-z-index: 1000
+    r1-min-coverage-pct: 30.0
+    r1b-transparent-points: 15
+    r1b-max-opacity: 0.2
+    r2-iframe-points: 50
+    r2-min-coverage-pct: 30.0
+    r3-tamper-points: 40
+    r4-vis-long-points: 20
+    r4-min-hidden-ms: 5000
+    r4b-vis-repeat-points: 20
+    r4b-min-count: 3
+    r4b-window-seconds: 300
+    r5-blur-long-points: 10
+    r5-min-blurred-ms: 10000
+    r6-fullscreen-points: 15
+    benign-max-coverage-pct: 5.0
+    flag-dedupe-window-seconds: 30
