@@ -1,4 +1,5 @@
 # CONTRACT.md — Single Source of Truth
+CONTRACT version: v1.1
 
 Everything here is binding for all four members. Do NOT change it on your own branch.
 To request a change: add `coord/requests/<member>-<short-topic>.md` (see AGENTS.md §7).
@@ -51,7 +52,8 @@ raises **flags** for **human review**. Flags are *review cues*, never proof or a
 | `Flag` | id, sessionId, examId, ruleId, severity, score, status, title, summary, firstSignalAt, lastSignalAt, signalCount, createdAt, updatedAt |
 | `Review` | id, flagId, reviewerId, statusSet (FlagStatus), note, createdAt |
 
-Indexes required: `signal(session_id, server_time)`, `signal(batch_id, session_id)` unique, `flag(exam_id, status, severity)`.
+Indexes required: `signal(session_id, server_time)`, `signal(session_id, batch_id)` (non-unique), `flag(exam_id, status, severity)`.
+Batch idempotency is enforced by the Candidate role: check `existsBySessionIdAndBatchId` before insert, serialized per session (e.g. striped lock), so concurrent retries cannot double-insert.
 
 ## 4. Signal payload schema (client -> server)
 
