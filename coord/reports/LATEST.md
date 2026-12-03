@@ -46,4 +46,66 @@
 - `NEEDS-HUMAN`: Decide whether to add the requested common JPA `@Index` annotations from `coord/requests/aakarsh-pg-indexes.md`; Monitor cannot edit frozen common entities.
 
 ## Required history check output
-Recorded immediately after pushing this report commit.
+Recorded immediately after pushing report commit `257e407` (after `git fetch --all --prune`):
+
+```text
+aakarsh MISSING
+kajal ok
+kushagra ok
+samriddhi MISSING
+```
+
+`git shortlog -sne --all --use-mailmap` is not accepted by this installed Git build (`shortlog` reports an unknown option). `git shortlog -sne --all` applies `.mailmap` by default and returned:
+
+```text
+47  aakarsh <souls.syntax@gmail.com>
+20  samriddhi <bansalsamriddhi335@gmail.com>
+16  kushagra <kansalpkush2014@gmail.com>
+7   kajal <kajalsaraswat338@gmail.com>
+3   Monitor Agent <souls.syntax@gmail.com>
+```
+
+`git log origin/main --graph --oneline | head -40`:
+
+```text
+* 257e407 coord: cycle 6 status after Proctor integration
+*   e514904 merge: preserve monitor report with latest main
+|\
+| *   fb4e323 Merge pull request #3 from samriddhi1129/member/kushagra
+| |\
+| | * fb0e0a2 docs(proctor): update final STATUS for M1-M7 completion
+| | * 45337d9 test(proctor): make M7 500-session throttle test deterministic
+| | * c03f0f1 Add Kushagra's project contributions
+| * | abe9e7b Merge pull request #2 from samriddhi1129/member/kushagra
+| |\|
+| | * 985a94e Updated proctor broadcast service and added M6 M7 tests
+| | * cffe655 docs(proctor): update STATUS after M5
+| | * a2a9147 feat(proctor): implement M5 CSV export, ws-info, throttling test, and integration-safe M1 assertion
+| | * 2840020 docs(proctor): update STATUS after M4
+| | * 1ae494c feat(proctor): implement M4 STOMP topic guard and async WebSocket event broadcasts
+| | * a51bbd9 docs(proctor): update STATUS after M3
+| | * 1a6b424 feat(proctor): implement M3 session timeline endpoint with filters
+| | * c7c238a docs(proctor): update STATUS after M2
+| | * 7dfb7e8 feat(proctor): implement M2 flag detail, review transitions, and notes
+| | * 5427d66 docs(proctor): update STATUS after M1
+| | * f0a470b feat(proctor): implement M1 exam, session, and flag query endpoints with authz
+| | *   a3a0582 merge: contract v1.1 from main
+| | |\
+* | | | e1d4bbc coord: recovery cycle 6, directives, and identities
+|/ / /
+* | |   c6080e1 Merge pull request #1 from samriddhi1129/member/kajal
+|\ \ \
+| * | | 7b01d2e docs(candidate): update STATUS after completing M1-M7
+| * | | 9c59a0b feat(candidate): implement M3-M7 scoring rules, async pipeline, lifecycle, batch tuning, and edge-case tests
+| * | | 28a2d83 Proctor
+| * | | 5e1a275 docs(candidate): update STATUS after M2
+| * | | 9e37d88 feat(candidate): implement M2 batched signal ingest, idempotency, and rate limiting
+| * | | cbc43a6 docs(candidate): update STATUS after M1
+| * | | 2bf1e2a feat(candidate): implement M1 session start, ack-notice, and paper
+| * | |   c08f6a1 merge: contract v1.1 from main
+| |\ \
+| | |/ /
+| |/| /
+| | |/
+* | | e5b56df coord: cycle 5 report
+```
