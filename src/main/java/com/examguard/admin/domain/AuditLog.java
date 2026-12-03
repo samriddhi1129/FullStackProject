@@ -14,7 +14,9 @@ import java.util.UUID;
 @Table(
     name = "audit_log",
     indexes = {
-        @Index(name = "idx_audit_log_at", columnList = "at")
+        @Index(name = "idx_audit_log_at", columnList = "at"),
+        @Index(name = "idx_audit_log_action_at", columnList = "action, at"),
+        @Index(name = "idx_audit_log_actor", columnList = "actor")
     }
 )
 public class AuditLog {

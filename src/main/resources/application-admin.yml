@@ -1,3 +1,36 @@
 examguard:
   loadtest:
     results-dir: loadtest/results
+  admin:
+    seed-password: ${EXAMGUARD_ADMIN_PASSWORD:admin123}
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 900000
+
+server:
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
+    accept-count: 200
+    max-connections: 8192
+
+---
+spring:
+  config:
+    activate:
+      on-profile: pg
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+      data-source-properties:
+        reWriteBatchedInserts: true
+        preparedStatementCacheQueries: 256
+        preparedStatementCacheSizeMiB: 5
