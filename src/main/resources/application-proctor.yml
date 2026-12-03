@@ -1,0 +1,5 @@
+examguard:
+  proctor:
+    broadcast:
+      session-throttle-ms: 1000
+      throttle-entry-ttl-ms: 60000
