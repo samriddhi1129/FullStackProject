@@ -10,6 +10,8 @@ import { CandidateNoticePage } from './pages/candidate/CandidateNoticePage';
 import { CandidateExamPage } from './pages/candidate/CandidateExamPage';
 import { ProctorExamsPage } from './pages/proctor/ProctorExamsPage';
 import { ProctorExamDashboardPage } from './pages/proctor/ProctorExamDashboardPage';
+import { FlagEvidencePage } from './pages/proctor/FlagEvidencePage';
+import { SessionTimelinePage } from './pages/proctor/SessionTimelinePage';
 import type { WsConnectionStatus } from './mocks/fakeStomp';
 
 function RequireAuth({ allowedRoles }: { allowedRoles?: Role[] }) {
@@ -76,8 +78,8 @@ export function App() {
               path="/proctor/exams/:id"
               element={<ProctorExamDashboardPage onWsStatusChange={setWsStatus} />}
             />
-            <Route path="/proctor/flags/:id" element={<PlaceholderView title="Flag Evidence" />} />
-            <Route path="/proctor/sessions/:id" element={<PlaceholderView title="Session Timeline" />} />
+            <Route path="/proctor/flags/:id" element={<FlagEvidencePage />} />
+            <Route path="/proctor/sessions/:id" element={<SessionTimelinePage />} />
           </Route>
 
           <Route element={<RequireAuth allowedRoles={['CANDIDATE']} />}>
