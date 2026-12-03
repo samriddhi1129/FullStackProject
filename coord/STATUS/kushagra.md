@@ -1,14 +1,15 @@
-# STATUS kushagra — 2026-12-03T11:56:25Z
-Role: PROCTOR   Branch: member/kushagra   HEAD: 1a6b424
-Build: green   Tests: 83 passing / 0 failing
+# STATUS kushagra — 2026-12-03T12:04:00Z
+Role: PROCTOR   Branch: member/kushagra   HEAD: 1ae494c
+Build: green   Tests: 85 passing / 0 failing
 ## Done since last update
-- Implemented M3 endpoint: `GET /api/sessions/{sessionId}/timeline` with `from`, `to`, and `includeBenign` filtering, merged chronological ordering across `NOTICE_ACKED`, `SESSION_STARTED`, `SIGNAL`, `FLAG_CREATED`, `FLAG_UPDATED`, `REVIEW`, and `SESSION_ENDED`.
-- Added `ProctorM3TimelineTest` verifying authz (401/403), 404, chronological ordering, benign signal toggle, and date-range filtering.
+- Implemented M4 WebSocket/STOMP layer: `ProctorStompTopicGuard` (`StompTopicGuard` hook rejecting candidate/unassigned `SUBSCRIBE` and client `SEND` to `/topic/**`) and `ProctorBroadcastServiceImpl` (`@Async("broadcastExecutor")` + `@TransactionalEventListener(AFTER_COMMIT, fallbackExecution=true)` for `FlagRaisedEvent`, `FlagReviewedEvent`, and throttled/coalesced `SessionChangedEvent` with TTL eviction).
+- Added `src/main/resources/application-proctor.yml` for broadcast throttle settings.
+- Added `ProctorM4WebSocketTest` using `WebSocketStompClient` verifying `< 2 s` delivery to assigned proctor/admin and STOMP rejection for unassigned proctor, candidate, unauthenticated handshake, and client `/topic/**` SEND.
 ## In progress
-- M4: WebSocket STOMP `StompTopicGuard` + async `FlagRaisedEvent` / `FlagReviewedEvent` / `SessionChangedEvent` broadcasting.
+- M5: Session broadcast throttling tests, CSV export (`GET /api/exams/{examId}/export/flags.csv`), and `GET /api/proctor/ws-info`.
 ## Next
-- M4 WebSocket integration tests with `WebSocketStompClient`, followed by M5 throttling/CSV export/`ws-info`, M6 fixture polish, and M7 performance verification.
+- M5 endpoints + throttling verification tests, M6 fixture polish, and M7 performance/index/500-session throttle memory tests.
 ## Blocked / questions (name the member)
 - None.
 ## Contract notes (anything ambiguous you assumed)
-- Timeline items with identical timestamps tie-break deterministically (`NOTICE_ACKED < SESSION_STARTED < SIGNAL < FLAG_CREATED < FLAG_UPDATED < REVIEW < SESSION_ENDED`).
+- Broadcast listeners use `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)` so committed flag/review state is always visible on the async `broadcastExecutor` thread while direct test event publication without a transaction still fires immediately.
