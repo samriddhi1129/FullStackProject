@@ -1,15 +1,15 @@
-# STATUS kushagra — 2026-12-03T12:04:00Z
-Role: PROCTOR   Branch: member/kushagra   HEAD: 1ae494c
-Build: green   Tests: 85 passing / 0 failing
+# STATUS kushagra — 2026-12-03T12:10:30Z
+Role: PROCTOR   Branch: member/kushagra   HEAD: a2a9147
+Build: green   Tests: 88 passing / 0 failing
 ## Done since last update
-- Implemented M4 WebSocket/STOMP layer: `ProctorStompTopicGuard` (`StompTopicGuard` hook rejecting candidate/unassigned `SUBSCRIBE` and client `SEND` to `/topic/**`) and `ProctorBroadcastServiceImpl` (`@Async("broadcastExecutor")` + `@TransactionalEventListener(AFTER_COMMIT, fallbackExecution=true)` for `FlagRaisedEvent`, `FlagReviewedEvent`, and throttled/coalesced `SessionChangedEvent` with TTL eviction).
-- Added `src/main/resources/application-proctor.yml` for broadcast throttle settings.
-- Added `ProctorM4WebSocketTest` using `WebSocketStompClient` verifying `< 2 s` delivery to assigned proctor/admin and STOMP rejection for unassigned proctor, candidate, unauthenticated handshake, and client `/topic/**` SEND.
+- Addressed Monitor Cycle 2 directive: updated `ProctorM1QueryTest` to assert `hasItem`/JSONPath filter instead of `hasSize(1)` on `GET /api/proctor/exams` for integration safety.
+- Implemented M5 endpoints: `GET /api/proctor/ws-info` (`WsInfoDto`) and `GET /api/exams/{examId}/export/flags.csv` (RFC 4180 CSV escaping, latest review note, authz checks).
+- Added `ProctorM5ExportAndThrottleTest` verifying `ws-info`, CSV export + escaping + authz, and 1/sec/session coalescing throttle on `SessionChangedEvent`.
 ## In progress
-- M5: Session broadcast throttling tests, CSV export (`GET /api/exams/{examId}/export/flags.csv`), and `GET /api/proctor/ws-info`.
+- M6: Enhance `ProctorTestFixtures` fake-data & event helper for `FlagRaisedEvent` (`created=true` and `created=false`) / `SessionChangedEvent` end-to-end tests.
 ## Next
-- M5 endpoints + throttling verification tests, M6 fixture polish, and M7 performance/index/500-session throttle memory tests.
+- M6 fixture polish + M7 performance verification (500-session broadcast, throttle map memory eviction, query index/EXPLAIN checks).
 ## Blocked / questions (name the member)
 - None.
 ## Contract notes (anything ambiguous you assumed)
-- Broadcast listeners use `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)` so committed flag/review state is always visible on the async `broadcastExecutor` thread while direct test event publication without a transaction still fires immediately.
+- CSV export orders flags by `firstSignalAt, id` and uses the latest `Review` by `createdAt` (`""` if no review or null note).
