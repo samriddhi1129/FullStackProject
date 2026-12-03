@@ -1,0 +1,39 @@
+{
+  "id": "20261203-115917",
+  "startedAt": "2026-12-03T11:59:17.451212325Z",
+  "config": {
+    "sessions": 50,
+    "batchIntervalMs": 1000,
+    "durationSec": 5,
+    "signalsPerBatchAvg": 8
+  },
+  "summary": {
+    "requests": 103,
+    "errors": 50,
+    "errorRatePct": 48.54,
+    "ingestLatencyMs": {
+      "p50": 0.00,
+      "p95": 0.00,
+      "p99": 0.00,
+      "max": 0.00
+    },
+    "signalsIngested": 0,
+    "flagsRaised": 0,
+    "wsLagMs": {
+      "p50": 0.00,
+      "p95": 0.00,
+      "p99": 0.00
+    },
+    "throughputReqPerSec": 279.24,
+    "app": {
+      "jvm": "OpenJDK 64-Bit Server VM 21.0.8+9-void-r1",
+      "db": "h2"
+    }
+  },
+  "verdict": "FAIL",
+  "thresholds": {
+    "p95Ms": 300,
+    "errorRatePct": 1,
+    "wsLagP95Ms": 2000
+  }
+}

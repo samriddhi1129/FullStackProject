@@ -11,6 +11,7 @@ import com.examguard.common.domain.ExamStatus;
 import com.examguard.common.domain.Flag;
 import com.examguard.common.domain.Role;
 import com.examguard.common.error.ApiException;
+import com.examguard.common.error.ErrorCode;
 import com.examguard.common.error.NotFoundException;
 import com.examguard.common.repo.AppUserRepository;
 import com.examguard.common.repo.ExamAssignmentRepository;
@@ -20,22 +21,40 @@ import com.examguard.common.repo.FlagRepository;
 import com.examguard.common.repo.ReviewRepository;
 import com.examguard.common.repo.SignalRepository;
 import com.examguard.common.security.CurrentUser;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LoadTestServiceImpl implements LoadTestService {
+
+    private static final Logger log = LoggerFactory.getLogger(LoadTestServiceImpl.class);
+    private static final Pattern SAFE_RESULT_ID = Pattern.compile("^[A-Za-z0-9._-]+$");
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
+    };
 
     public static final String CANDIDATE_PREFIX = "load_c";
     public static final String PROCTOR_PREFIX = "load_p";
@@ -52,6 +71,8 @@ public class LoadTestServiceImpl implements LoadTestService {
     private final ReviewRepository reviewRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final ObjectMapper objectMapper;
+    private final Path resultsDir;
 
     public LoadTestServiceImpl(
         ExamRepository examRepository,
@@ -62,7 +83,9 @@ public class LoadTestServiceImpl implements LoadTestService {
         FlagRepository flagRepository,
         ReviewRepository reviewRepository,
         PasswordEncoder passwordEncoder,
-        AuditService auditService
+        AuditService auditService,
+        ObjectMapper objectMapper,
+        @Value("${examguard.loadtest.results-dir:loadtest/results}") String resultsDir
     ) {
         this.examRepository = examRepository;
         this.userRepository = userRepository;
@@ -73,6 +96,8 @@ public class LoadTestServiceImpl implements LoadTestService {
         this.reviewRepository = reviewRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
+        this.objectMapper = objectMapper;
+        this.resultsDir = Path.of(resultsDir);
     }
 
     @Override
@@ -215,11 +240,55 @@ public class LoadTestServiceImpl implements LoadTestService {
 
     @Override
     public List<Map<String, Object>> listResults() {
-        throw ApiException.notImplemented("GET /api/admin/loadtest/results");
+        if (!Files.isDirectory(resultsDir)) {
+            return List.of();
+        }
+        List<Map<String, Object>> summaries = new ArrayList<>();
+        try (Stream<Path> paths = Files.list(resultsDir)) {
+            List<Path> jsonFiles = paths
+                .filter(Files::isRegularFile)
+                .filter(p -> p.getFileName().toString().endsWith(".json"))
+                .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                .toList();
+
+            for (Path file : jsonFiles) {
+                try {
+                    Map<String, Object> full = objectMapper.readValue(file.toFile(), MAP_TYPE);
+                    String fallbackId = file.getFileName().toString().replaceFirst("\\.json$", "");
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", full.getOrDefault("id", fallbackId));
+                    item.put("startedAt", full.get("startedAt"));
+                    item.put("config", full.get("config"));
+                    item.put("summary", full.get("summary"));
+                    summaries.add(item);
+                } catch (IOException ex) {
+                    log.warn("Skipping unreadable load-test report {}", file, ex);
+                }
+            }
+        } catch (IOException ex) {
+            log.warn("Failed to list load-test results in {}", resultsDir, ex);
+            return List.of();
+        }
+        return summaries;
     }
 
     @Override
     public Map<String, Object> getResult(String id) {
-        throw ApiException.notImplemented("GET /api/admin/loadtest/results/" + id);
+        if (id == null || id.contains("..") || !SAFE_RESULT_ID.matcher(id).matches()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, "Invalid result id");
+        }
+        Path normalizedBase = resultsDir.toAbsolutePath().normalize();
+        Path target = normalizedBase.resolve(id + ".json").normalize();
+        if (!target.startsWith(normalizedBase) || !Files.isRegularFile(target)) {
+            throw new NotFoundException("Load-test result not found: " + id);
+        }
+        try {
+            return objectMapper.readValue(target.toFile(), MAP_TYPE);
+        } catch (IOException ex) {
+            throw new ApiException(
+                ErrorCode.INTERNAL_ERROR,
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Failed to read load-test result: " + id);
+        }
     }
 }

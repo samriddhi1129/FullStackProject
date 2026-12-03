@@ -1,0 +1,3 @@
+examguard:
+  loadtest:
+    results-dir: loadtest/results
