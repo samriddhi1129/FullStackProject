@@ -17,7 +17,7 @@ import java.util.UUID;
     name = "signal",
     indexes = {
         @Index(name = "idx_signal_session_server_time", columnList = "session_id, server_time"),
-        @Index(name = "idx_signal_batch_session", columnList = "batch_id, session_id"),
+        @Index(name = "idx_signal_batch_session", columnList = "session_id, batch_id"),
         @Index(name = "idx_signal_flag_id", columnList = "flag_id")
     }
 )
