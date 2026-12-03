@@ -8,6 +8,8 @@ import { LoginPage } from './pages/LoginPage';
 import { CandidateExamsPage } from './pages/candidate/CandidateExamsPage';
 import { CandidateNoticePage } from './pages/candidate/CandidateNoticePage';
 import { CandidateExamPage } from './pages/candidate/CandidateExamPage';
+import { ProctorExamsPage } from './pages/proctor/ProctorExamsPage';
+import { ProctorExamDashboardPage } from './pages/proctor/ProctorExamDashboardPage';
 import type { WsConnectionStatus } from './mocks/fakeStomp';
 
 function RequireAuth({ allowedRoles }: { allowedRoles?: Role[] }) {
@@ -52,7 +54,7 @@ function PlaceholderView({ title }: { title: string }) {
 }
 
 export function App() {
-  const [wsStatus] = useState<WsConnectionStatus>('disconnected');
+  const [wsStatus, setWsStatus] = useState<WsConnectionStatus>('disconnected');
 
   return (
     <Routes>
@@ -69,8 +71,11 @@ export function App() {
           </Route>
 
           <Route element={<RequireAuth allowedRoles={['PROCTOR', 'ADMIN']} />}>
-            <Route path="/proctor/exams" element={<PlaceholderView title="Proctor Assigned Exams" />} />
-            <Route path="/proctor/exams/:id" element={<PlaceholderView title="Proctor Live Dashboard" />} />
+            <Route path="/proctor/exams" element={<ProctorExamsPage />} />
+            <Route
+              path="/proctor/exams/:id"
+              element={<ProctorExamDashboardPage onWsStatusChange={setWsStatus} />}
+            />
             <Route path="/proctor/flags/:id" element={<PlaceholderView title="Flag Evidence" />} />
             <Route path="/proctor/sessions/:id" element={<PlaceholderView title="Session Timeline" />} />
           </Route>

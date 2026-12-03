@@ -93,6 +93,6 @@ describe('Auth & role routing (M1)', () => {
     await user.type(screen.getByLabelText(/Password/i), 'proctor123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
 
-    expect(await screen.findByRole('heading', { name: /Proctor Assigned Exams/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Assigned Exams for Proctoring/i })).toBeInTheDocument();
   });
 });

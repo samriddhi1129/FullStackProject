@@ -4,7 +4,7 @@ import type { WsEventEnvelope } from '../api/types';
 import { createMockFlagEvent, fakeStompBus, type WsConnectionStatus } from '../mocks/fakeStomp';
 import { mockDb } from '../mocks/db';
 
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
+const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || import.meta.env.MODE === 'test';
 
 export interface ExamTopicSubscription {
   disconnect: () => void;
