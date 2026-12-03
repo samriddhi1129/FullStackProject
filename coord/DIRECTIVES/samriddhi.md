@@ -1,9 +1,9 @@
-# Directive for samriddhi — 2026-12-03T18:03:00+05:30 (monitor cycle 6)
-PRIORITY: Complete the real-backend demo check after Candidate integration is green.
-READ: `coord/STATUS/{kajal,kushagra}.md`; frontend mocks and production build passed.
+# Directive for samriddhi — 2026-12-03T23:42:00+05:30 (monitor cycle 6)
+PRIORITY: Resolve the Frontend README conflict and prepare the live demo check.
+READ: `origin/main:frontend/README.md`; `coord/STATUS/{kajal,kushagra}.md`.
 DO:
-1. Run `frontend/e2e/demo.spec.ts` against the real backend for CONTRACT §10 steps 1–5.
-2. Report exact endpoint/DTO mismatches and any collector privacy mismatch; do not collect data outside the demo exam page.
-3. Keep `npm test && npm run build` green and update `coord/STATUS/samriddhi.md` with live results or the specific backend blocker.
-EXPECT: Live-demo results or a concise, reproducible blocker in STATUS.
+1. Reconcile `frontend/README.md` on your branch with the version from main; retain the Frontend setup details.
+2. After Candidate verification is green, run `frontend/e2e/demo.spec.ts` against the backend for CONTRACT §10 steps 1–5.
+3. Report endpoint/DTO or privacy mismatches, keep `npm test && npm run build` green, and update `coord/STATUS/samriddhi.md`.
+EXPECT: No README merge conflict; live-demo results or a reproducible backend blocker in STATUS.
 CONTRACT: v1.1; no changes.

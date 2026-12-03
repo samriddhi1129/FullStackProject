@@ -1,10 +1,10 @@
-# Directive for kushagra — 2026-12-03T18:03:00+05:30 (monitor cycle 6)
-PRIORITY: Finish Proctor milestones M6 and M7.
-READ: `coord/STATUS/kushagra.md`; Proctor verification passed 88/88.
+# Directive for kushagra — 2026-12-03T23:42:00+05:30 (monitor cycle 6)
+PRIORITY: All Proctor M1–M7 are complete; resolve cross-role integration seams.
+READ: `coord/STATUS/kushagra.md`; current branch reports 91 tests green.
 DO:
-1. Polish `ProctorTestFixtures` event helpers and test both created/updated flag broadcasts.
-2. Verify 500-session broadcast behavior, throttle-map cleanup, and query indexes/EXPLAIN; record limits honestly.
-3. Run `./mvnw -B verify` and update `coord/STATUS/kushagra.md`.
-4. For future commits, set `git config user.name "kushagra" && git config user.email "kansalpkush2014@gmail.com"` (past commits are preserved).
-EXPECT: M6/M7 evidence and green full verification in STATUS.
+1. Add a Proctor-owned consumer test for the Candidate `FlagRaisedEvent` pipeline after Kajal's fix; keep fixtures under `src/test/**/proctor/**`.
+2. Do not edit `frontend/README.md` or other Frontend files; `c03f0f1` changed that file and conflicts with Samriddhi's branch.
+3. For future commits, set `git config user.name "kushagra" && git config user.email "kansalpkush2014@gmail.com"`.
+4. Run `./mvnw -B verify` and update `coord/STATUS/kushagra.md`.
+EXPECT: Consumer test passes with the Candidate fix; Proctor verification green and STATUS updated.
 CONTRACT: v1.1; no changes.

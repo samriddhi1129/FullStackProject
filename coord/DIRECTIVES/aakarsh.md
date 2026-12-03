@@ -1,4 +1,4 @@
-# Directive for aakarsh — 2026-12-03T18:03:00+05:30 (monitor cycle 6)
+# Directive for aakarsh — 2026-12-03T23:42:00+05:30 (monitor cycle 6)
 PRIORITY: Verify demo criteria §10 steps 1 and 6 end to end.
 READ: `docs/CONTRACT.md` §10; `coord/STATUS/{kajal,kushagra,samriddhi}.md`.
 DO:
