@@ -1,22 +1,26 @@
-# STATUS kajal — 2026-12-03T17:40:25+05:30
-Role: CANDIDATE   Branch: member/kajal   HEAD: 9e37d88
-Build: green   Tests: 80 passing / 0 failing
+# STATUS kajal — 2026-12-03T17:48:10+05:30
+Role: CANDIDATE   Branch: member/kajal   HEAD: 9c59a0b
+Build: green   Tests: 108 passing / 0 failing
 
 ## Done since last update
-- [x] M2: Implemented `POST /api/sessions/{id}/signals` with 64 KB body filter (`SignalPayloadSizeFilter`), 100 signals/batch & 4 KB per-signal checks, privacy key stripping, +/- 10 min clock skew `_skew` annotation, per-session striped-lock batch idempotency (`existsBySessionIdAndBatchId`), in-memory token bucket rate limiter (`429 RATE_LIMITED` + `Retry-After`), `SignalsPersistedEvent`, and `SignalIngestControllerTest` (`9e37d88`).
+- [x] M1: `POST /api/exams/{examId}/sessions`, `POST /api/sessions/{id}/ack-notice`, `GET /api/sessions/{id}/paper` with assignment, exam-active, ownership, notice-version, and notice-acked guards (`CandidateSessionControllerTest`).
+- [x] M2: `POST /api/sessions/{id}/signals` with 64 KB body size filter, 100 signals/batch & 4 KB/signal limits, privacy key stripping, +/- 10 min `_skew` clamping, striped-lock batch idempotency (`existsBySessionIdAndBatchId`), token-bucket rate limit (`429 RATE_LIMITED` + `Retry-After`), and `SignalsPersistedEvent` (`SignalIngestControllerTest`).
+- [x] M3: Scoring rules R1–R6 (`R1OverlayRule`, `R1bTransparentRule`, `R2IframeRule`, `R3TamperRule`, `R4VisibilityLongRule`, `R4bVisibilityRepeatRule`, `R5BlurLongRule`, `R6FullscreenRule`), server-side `attrs["data-exam-ui"]` allowlist check, `@ConfigurationProperties("examguard.scoring")`, and 23 table-driven unit tests (`ScoringRulesUnitTest`).
+- [x] M4: `AsyncScoringListener` on `scoringExecutor` -> evaluates signals, creates/dedupes flags per `(session, ruleId, selector-or-null)` within 30s, updates session aggregates (`riskScore`, `signalCount`, `flagCount`, `lastSignalAt`), and publishes `FlagRaisedEvent` + `SessionChangedEvent` (`AsyncScoringPipelineTest`).
+- [x] M5: `POST /api/sessions/{id}/end` (idempotent 200), `GET /api/sessions/{id}` (score/flag/severity redaction + ownership guard), and scheduled `SessionAbandonJob` (`CandidateLifecycleAndEdgeCasesTest`).
+- [x] M6: Added `src/main/resources/application-candidate.yml` (`hibernate.jdbc.batch_size=50`, `order_inserts=true`, `order_updates=true`) and skipped redundant `Signal`/`Flag` updates for all-benign batches; reviewed `origin/member/aakarsh:loadtest/results/20261203-115941.md` (earlier run failed on `startSession:501` prior to candidate implementation).
+- [x] M7: Out-of-order `seq` (`_outOfOrder`), sequence gaps (`_seqGap`), 100-signal boundary, and malformed JSON (`400 VALIDATION_FAILED`) tests (`CandidateLifecycleAndEdgeCasesTest`).
 
 ## In progress
-- [ ] M3: Scoring rules R1–R6 + table-driven unit tests + `@ConfigurationProperties("examguard.scoring")`
+- None (milestones M1–M7 complete).
 
 ## Next
-- [ ] M4: Async scoring pipeline + flag creation/dedupe + session aggregates + `FlagRaisedEvent` / `SessionChangedEvent`
-- [ ] M5: End session, auto-abandon job, ownership/privacy tests
-- [ ] M6: Batch insert tuning (`application-candidate.yml`)
-- [ ] M7: Sequence gap / out-of-order / edge cases
+- Ready for integration merge and re-running ADMIN's 500-session load test (`loadtest/`).
 
 ## Blocked / questions (name the member)
 - None.
 
 ## Contract notes (anything ambiguous you assumed)
-- Per-signal payload > 4 KB returns `400 VALIDATION_FAILED` with field issue, while batch > 100 signals or body > 64 KB returns `413 PAYLOAD_TOO_LARGE`.
-- Privacy-sensitive keys (`keystrokes`, `clipboard`, `screenshot`, `otherTabs`, `tabUrls`, `textContent`, `innerText`, etc.) are stripped before persistence while preserving benign unknown metadata keys.
+- `GET /api/sessions/{id}/paper` falls back to `session.startedAt + durationMinutes` when `Exam.endsAt` is null.
+- `SessionAbandonJob` relies on `ExamSessionRepository.findByStatusAndLastSignalAtBefore` (so ACTIVE sessions with at least one signal and 5 min of inactivity are marked `ABANDONED`).
+- Per-signal payload > 4 KB returns `400 VALIDATION_FAILED`, while batch > 100 signals or body > 64 KB returns `413 PAYLOAD_TOO_LARGE`.
