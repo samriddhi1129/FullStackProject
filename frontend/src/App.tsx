@@ -15,6 +15,7 @@ import { SessionTimelinePage } from './pages/proctor/SessionTimelinePage';
 import { AdminExamsPage } from './pages/admin/AdminExamsPage';
 import { AdminExamDetailPage } from './pages/admin/AdminExamDetailPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { AdminLoadTestPage } from './pages/admin/AdminLoadTestPage';
 import type { WsConnectionStatus } from './mocks/fakeStomp';
 
 function RequireAuth({ allowedRoles }: { allowedRoles?: Role[] }) {
@@ -49,15 +50,6 @@ function HomeRedirect() {
   return <Navigate to={defaultRouteForRole(user.role)} replace />;
 }
 
-function PlaceholderView({ title }: { title: string }) {
-  return (
-    <div className="card">
-      <h1 className="page-title">{title}</h1>
-      <p className="page-subtitle">Workspace route scaffold ready.</p>
-    </div>
-  );
-}
-
 export function App() {
   const [wsStatus, setWsStatus] = useState<WsConnectionStatus>('disconnected');
 
@@ -72,7 +64,7 @@ export function App() {
             <Route path="/admin/exams" element={<AdminExamsPage />} />
             <Route path="/admin/exams/:id" element={<AdminExamDetailPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route path="/admin/loadtest" element={<PlaceholderView title="Admin Load Test" />} />
+            <Route path="/admin/loadtest" element={<AdminLoadTestPage />} />
           </Route>
 
           <Route element={<RequireAuth allowedRoles={['PROCTOR', 'ADMIN']} />}>
