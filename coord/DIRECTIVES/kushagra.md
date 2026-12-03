@@ -1,10 +1,11 @@
-# Directive for kushagra — initial (monitor cycle 0)
-PRIORITY: Start milestone M1 proctor exam list, session list, flag list with authz.
-READ: AGENTS.md, docs/CONTRACT.md, PROCTOR + WebSocket (docs/roles/PROCTOR.md).
+# Directive for kushagra — 2026-12-03T17:22:00+05:30 (monitor cycle 1)
+PRIORITY: Implement M1 proctor exam list, session list, and flag list in `com.examguard.proctor` with authz tests.
+READ: docs/CONTRACT.md (v1.1), docs/roles/PROCTOR.md.
 DO:
-1. Branch from tag skeleton-v1 (member/kushagra already exists). Work only in your owned paths.
-2. Implement milestone M1 test-first; keep the build green before each push.
-3. Create coord/STATUS/kushagra.md on your branch using the AGENTS.md section 6 template and push.
-DON'T: edit common/, docs/CONTRACT.md, or AGENTS.md. File coord/requests/ instead.
-CONTRACT: v1
-EXPECT: STATUS file within your first cycle; M1 green and pushed by next monitor report.
+1. Replace 501 stubs in `com.examguard.proctor` for `GET /api/proctor/exams`, `GET /api/exams/{examId}/sessions`, and `GET /api/exams/{examId}/flags`.
+2. Enforce `AccessGuard.assertAssigned` (ADMIN sees all; PROCTOR only assigned exams) plus query filters, sorting, and paging.
+3. Add MockMvc tests in `src/test/**/proctor/**` covering assigned vs unassigned proctor (`403`) and candidate denial (`403`); keep `./mvnw -B verify` green.
+4. Update `coord/STATUS/kushagra.md` (AGENTS.md §6 template) and push `origin member/kushagra`.
+DON'T: Edit `com.examguard.common`, `docs/CONTRACT.md`, `pom.xml`, or `AGENTS.md`.
+CONTRACT: v1.1 (no changes since skeleton-v1.1).
+EXPECT: M1 endpoints + negative authz tests green and `coord/STATUS/kushagra.md` updated by next cycle.
