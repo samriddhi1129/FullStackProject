@@ -1,45 +1,45 @@
-# Monitor report 2026-12-03T17:39:00+05:30 — cycle 4
+# Monitor report 2026-12-03T17:44:00+05:30 — cycle 5
 
 ## Branch table
 | member | role | HEAD | last commit | build | tests | milestone progress | violations |
 |---|---|---|---|---|---|---|---|
-| aakarsh | ADMIN + loadtest | `d201bba` | `2026-12-03 17:33:06 +0530` | green | 87 passing / 0 failing | M1-M5 done (5/7) | none |
+| aakarsh | ADMIN + loadtest | `4f8bec8` | `2026-12-03 17:37:15 +0530` | green | 90 passing / 0 failing | M1-M6 done (6/7) | none |
 | kajal | CANDIDATE + scoring | `cbc43a6` | `2026-12-03 17:33:59 +0530` | green | 76 passing / 0 failing | M1 done, M2 in progress (1/7) | none |
-| kushagra | PROCTOR + WebSocket | `2840020` | `2026-12-03 17:34:51 +0530` | green | 85 passing / 0 failing | M1-M4 done, M5 in progress (4/7) | none |
-| samriddhi | FRONTEND | `75ed011` | `2026-12-03 17:34:59 +0530` | green | 19 passing / 0 failing (`npm test` + `npm run build`) | M1-M6 done, M7 in progress (6/8) | none |
+| kushagra | PROCTOR + WebSocket | `cffe655` | `2026-12-03 17:40:52 +0530` | green | 88 passing / 0 failing | M1-M5 done, M6 in progress (5/7) | none |
+| samriddhi | FRONTEND | `3dd012e` | `2026-12-03 17:38:25 +0530` | green | 20 passing / 0 failing (`npm test` + `npm run build`) | M1-M7 done, M8 in progress (7/8) | none |
 
 ## Integration: merged cleanly? conflicts? main updated? tag
-- Created trial branch `tmp-integ-20261203-1737` from `origin/main` (`bbb4558`) and merged `origin/member/kajal` (`cbc43a6`), `origin/member/kushagra` (`2840020`), `origin/member/aakarsh` (`d201bba`), and `origin/member/samriddhi` (`75ed011`) in order using `git merge --no-ff`.
+- Created trial branch `tmp-integ-20261203-1742` from `origin/main` (`6088d2c`) and merged `origin/member/kajal` (`cbc43a6`), `origin/member/kushagra` (`cffe655`), `origin/member/aakarsh` (`4f8bec8`), and `origin/member/samriddhi` (`3dd012e`) in order using `git merge --no-ff`.
 - **Merge conflicts:** none.
 - **Integration build & tests:**
-  - Frontend (`cd frontend && npm ci && npm test && npm run build`): **GREEN** (19/19 tests, Vite build ok).
-  - Backend (`./mvnw -B verify`): **101 passed / 1 failed** (out of 102):
-    - `ProctorM1QueryTest` **now passes (4/4)** thanks to `aakarsh`'s `d201bba` `@AfterEach` cleanup.
-    - **1 failure remaining:** `com.examguard.admin.LoadTestSeedAndCleanupTest.seedIsIdempotentAndCleanupDeletesAllSeededData` (`LoadTestSeedAndCleanupTest.java:182`): `userRepository.findByUsernameStartingWith("load_c")` returned 500 `AppUser` rows seeded earlier in the same JVM by `SecurityRulesTest` (`POST /api/admin/loadtest/seed` `{}`). (`d201bba` was pushed before Cycle 3 directives landed.)
-- **`main` updated / tag:** No (`tmp-integ-20261203-1737` dropped after 1 test failure; candidate M2-M4 signal ingest/scoring endpoints still `501` stubs).
+  - Frontend (`cd frontend && npm ci && npm test && npm run build`): **GREEN** (20/20 tests, Vite build ok).
+  - Backend (`./mvnw -B verify`): **107 passed / 1 failed** (out of 108):
+    - `ProctorM1QueryTest` **passed (4/4)** and `ProctorM5ExportAndThrottleTest` **passed (3/3)**.
+    - **1 failure remaining:** `com.examguard.admin.LoadTestSeedAndCleanupTest.seedIsIdempotentAndCleanupDeletesAllSeededData` (`LoadTestSeedAndCleanupTest.java:182`) — same shared-DB collision with `SecurityRulesTest` (`4f8bec8` was pushed before Cycle 4 directive at `17:40:50`).
+- **`main` updated / tag:** No (`tmp-integ-20261203-1742` dropped after 1 test failure; candidate M2–M4 signal ingest & scoring endpoints still `501` stubs).
 - **Ancestry check (`origin/main`):** Pending first green integration merge into `main` (`aakarsh`/`kajal`/`kushagra`/`samriddhi` tips are not yet merged into `main`).
 
 ## Smoke test results (step -> pass/fail)
 - Live run skipped this cycle (`N/A` — 1 integration test failure and `POST /api/sessions/{id}/signals` still `501` stub).
 
 ## Contract conformance findings (by severity)
-- **MEDIUM (`aakarsh` test isolation):** `LoadTestSeedAndCleanupTest.java:182` asserts `findByUsernameStartingWith("load_c").isEmpty()`, which fails when `SecurityRulesTest` executes `POST /api/admin/loadtest/seed` earlier in the same Spring TestContext.
-- **INFO (`aakarsh` M5):** `loadtest/LoadTestRunner.java`, `loadtest/run.sh`, `GET /api/admin/loadtest/results` & `/{id}`, and baseline report JSON (`loadtest/results/20261203-115941.json`) match `docs/roles/ADMIN.md` schema and honestly report `FAIL` while candidate endpoints return `501`.
-- **INFO (`kajal` M1):** `CandidateSessionController` + `CandidateSessionServiceImpl` (`startSession` 201/200, `ack-notice` 409 version mismatch, `paper` 403 `NOTICE_NOT_ACKNOWLEDGED`, `riskScore/flagCount/maxSeverity` null for candidate) match `docs/roles/CANDIDATE.md`.
-- **INFO (`kushagra` M4):** `ProctorStompTopicGuard` and `ProctorBroadcastServiceImpl` (`AFTER_COMMIT`, `@Async("broadcastExecutor")`, 1/sec/session throttle + coalescing + TTL eviction) match `CONTRACT.md` §6 and `docs/roles/PROCTOR.md`.
-- **INFO (`samriddhi` M5–M6):** `FlagEvidencePage` ("Review cue — not proof", viewport rect footprint, required note + 409 handling), `SessionTimelinePage` (`includeBenign` toggle), and `Admin*Page` (409 activation/assignment error handling) match `docs/roles/FRONTEND.md`.
+- **MEDIUM (`aakarsh` test isolation):** `LoadTestSeedAndCleanupTest.java:182` still checks global `findByUsernameStartingWith("load_c").isEmpty()`, which fails when `SecurityRulesTest` executes `POST /api/admin/loadtest/seed` `{}` earlier in the same Spring TestContext.
+- **INFO (`aakarsh` M6):** `loadtest/docker-compose.yml`, `loadtest/postgres/init.sql`, `application-admin.yml`, and `PostgresProfileAndTuningTest` (H2 `MODE=PostgreSQL` validation) conform to `ADMIN.md` M6.
+- **INFO (`kushagra` M5):** `GET /api/proctor/ws-info`, `GET /api/exams/{examId}/export/flags.csv` (RFC 4180 escaping, columns matching `PROCTOR.md`), and `ProctorM5ExportAndThrottleTest` conform to `docs/roles/PROCTOR.md`.
+- **INFO (`samriddhi` M7):** `AdminLoadTestPage` (`/admin/loadtest`) matches `aakarsh`'s `loadtest/results/*.json` schema and `docs/roles/FRONTEND.md`.
 
 ## Risks / drift
-- **`kajal` unblocked:** M1 landed cleanly (`76/76` tests). Candidate M2–M4 (`POST /signals` + scoring rules + async `FlagRaisedEvent`) is now the primary path to full `coord/smoke.sh` and 500-session load test PASS.
+- Candidate M2–M4 (`POST /api/sessions/{id}/signals`, scoring rules R1–R6, async `FlagRaisedEvent` pipeline) remains the sole critical blocker for `coord/smoke.sh` and full 500-session load test PASS.
 
 ## Directives issued (one line each)
-- `aakarsh`: Clean up pre-existing `"Synthetic Load Test Exam"` (from `SecurityRulesTest`) in `LoadTestSeedAndCleanupTest` `@BeforeEach`, then implement M6 Postgres/tuning.
+- `aakarsh`: Fix `LoadTestSeedAndCleanupTest:182` against `SecurityRulesTest` rows, mirror requested PG indexes in `loadtest/postgres/init.sql`, and implement M7 hardening.
 - `kajal`: Implement M2 batched signal ingest (`POST /api/sessions/{id}/signals`) and M3 scoring rules R1–R6 + unit tests.
-- `kushagra`: Harden `ProctorM1QueryTest.java:174` and implement M5 CSV export, `ws-info`, and throttling tests.
-- `samriddhi`: Implement M7 Admin load-test page (`/admin/loadtest`) on mocks with latency charts and `.md` summary viewer.
+- `kushagra`: Complete M6 fixture polish and M7 performance/throttle-eviction/index checks.
+- `samriddhi`: Implement M8 Playwright demo spec (`CONTRACT §10` 1–5), a11y/responsive pass, and `frontend/README.md`.
 
 ## AGENTS.md / CONTRACT changes
-- None (`CONTRACT.md` v1.1; `AGENTS.md` unchanged; `coord/requests/` empty).
+- Contract/Common request received: `origin/member/aakarsh:coord/requests/aakarsh-pg-indexes.md` (proposing secondary `@Index` annotations on `Exam`, `ExamAssignment`, `ExamSession`, `Signal`, `Flag` in `com.examguard.common.domain`).
+- Decision: Directed `aakarsh` to add those `CREATE INDEX IF NOT EXISTS` statements directly in `loadtest/postgres/init.sql` (allowed under `ADMIN`, compatible with `ddl-auto=validate`); escalated Java `@Index` additions in frozen `com.examguard.common.domain` to `NEEDS-HUMAN` (Monitor cannot edit `src/**`).
 
 ## NEEDS-HUMAN items
-- None.
+- `NEEDS-HUMAN`: Review `origin/member/aakarsh:coord/requests/aakarsh-pg-indexes.md` if you want matching JPA `@Index` annotations added to frozen `com.examguard.common.domain` (`Exam`, `ExamAssignment`, `ExamSession`, `Signal`, `Flag`) for H2/DDL parity; Postgres runtime can already apply them via `loadtest/postgres/init.sql`.
