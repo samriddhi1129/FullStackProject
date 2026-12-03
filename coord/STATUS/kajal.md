@@ -1,16 +1,14 @@
-# STATUS kajal — 2026-12-03T17:33:30+05:30
-Role: CANDIDATE   Branch: member/kajal   HEAD: 2bf1e2a
-Build: green   Tests: 76 passing / 0 failing
+# STATUS kajal — 2026-12-03T17:40:25+05:30
+Role: CANDIDATE   Branch: member/kajal   HEAD: 9e37d88
+Build: green   Tests: 80 passing / 0 failing
 
 ## Done since last update
-- [x] M1: Implemented `POST /api/exams/{examId}/sessions`, `POST /api/sessions/{id}/ack-notice`, and `GET /api/sessions/{id}/paper` with assignment, exam-active, ownership, notice-version, and notice-acked guards (`2bf1e2a`).
-- Added striped lock (`SessionLockStripes`) for concurrent session start/ack serialization and `CandidateSessionControllerTest` (3 integration tests covering happy path, idempotent resume, guards, and `SessionChangedEvent`).
+- [x] M2: Implemented `POST /api/sessions/{id}/signals` with 64 KB body filter (`SignalPayloadSizeFilter`), 100 signals/batch & 4 KB per-signal checks, privacy key stripping, +/- 10 min clock skew `_skew` annotation, per-session striped-lock batch idempotency (`existsBySessionIdAndBatchId`), in-memory token bucket rate limiter (`429 RATE_LIMITED` + `Retry-After`), `SignalsPersistedEvent`, and `SignalIngestControllerTest` (`9e37d88`).
 
 ## In progress
-- [ ] M2: Batched signal ingest (`POST /api/sessions/{id}/signals`), validation, striped-lock batch idempotency, rate limiting, and `SignalsPersistedEvent`.
+- [ ] M3: Scoring rules R1–R6 + table-driven unit tests + `@ConfigurationProperties("examguard.scoring")`
 
 ## Next
-- [ ] M3: Scoring rules R1–R6 + table-driven unit tests + `@ConfigurationProperties("examguard.scoring")`
 - [ ] M4: Async scoring pipeline + flag creation/dedupe + session aggregates + `FlagRaisedEvent` / `SessionChangedEvent`
 - [ ] M5: End session, auto-abandon job, ownership/privacy tests
 - [ ] M6: Batch insert tuning (`application-candidate.yml`)
@@ -20,5 +18,5 @@ Build: green   Tests: 76 passing / 0 failing
 - None.
 
 ## Contract notes (anything ambiguous you assumed)
-- For `GET /api/sessions/{id}/paper`, when `Exam.endsAt` is null (as in `DevDataSeeder`), `endsAt` falls back to `session.startedAt + durationMinutes`.
-- `POST /api/sessions/{id}/ack-notice` publishes `SessionChangedEvent` when transitioning `CREATED -> ACTIVE`.
+- Per-signal payload > 4 KB returns `400 VALIDATION_FAILED` with field issue, while batch > 100 signals or body > 64 KB returns `413 PAYLOAD_TOO_LARGE`.
+- Privacy-sensitive keys (`keystrokes`, `clipboard`, `screenshot`, `otherTabs`, `tabUrls`, `textContent`, `innerText`, etc.) are stripped before persistence while preserving benign unknown metadata keys.
