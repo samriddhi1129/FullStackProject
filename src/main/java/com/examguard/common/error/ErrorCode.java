@@ -1,0 +1,17 @@
+package com.examguard.common.error;
+
+public enum ErrorCode {
+    VALIDATION_FAILED,
+    UNAUTHENTICATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    CONFLICT,
+    EXAM_NOT_ACTIVE,
+    NOT_ASSIGNED,
+    NOTICE_NOT_ACKNOWLEDGED,
+    SESSION_CLOSED,
+    PAYLOAD_TOO_LARGE,
+    RATE_LIMITED,
+    NOT_IMPLEMENTED,
+    INTERNAL_ERROR
+}
