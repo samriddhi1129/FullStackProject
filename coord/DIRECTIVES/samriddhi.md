@@ -1,11 +1,11 @@
-# Directive for samriddhi — 2026-12-03T17:22:00+05:30 (monitor cycle 1)
-PRIORITY: Implement M2 candidate flow end-to-end on mocks (`/candidate/exams`, `/candidate/session/:id/notice`, `/candidate/session/:id/exam`).
-READ: docs/CONTRACT.md (v1.1), docs/roles/FRONTEND.md.
+# Directive for samriddhi — 2026-12-03T17:28:00+05:30 (monitor cycle 2)
+PRIORITY: Implement M4 Proctor live dashboard (`/proctor/exams`, `/proctor/exams/:id`) on mocks and fake STOMP bus.
+READ: docs/CONTRACT.md (§6-§7), docs/roles/FRONTEND.md (Proctor section, M4).
 DO:
-1. Build `/candidate/exams` (assigned ACTIVE exams + Start -> `POST /api/exams/{id}/sessions`) and `/candidate/session/:id/notice` (verbatim `noticeText`, explicit collected/not-collected list, required checkbox -> `ack-notice`).
-2. Build `/candidate/session/:id/exam` (5 questions from `GET /api/sessions/{id}/paper`, timer, submit/`POST .../end`, persistent "Page integrity monitoring is on" banner).
-3. Add Vitest + Testing Library tests for notice gating and candidate exam flow; keep `npm test && npm run build` green.
-4. Update `coord/STATUS/samriddhi.md` and push `origin member/samriddhi`.
-DON'T: Edit files outside `frontend/` and `coord/STATUS/samriddhi.md`. Do not commit `frontend/dist` or `src/main/resources/static` built assets.
-CONTRACT: v1.1 (M1 types/schemas/mocks verified conformant).
-EXPECT: M2 candidate pages + tests green by next cycle.
+1. Build `/proctor/exams` (assigned exams with open/high-flag counters) and `/proctor/exams/:id` (live flag feed with status/severity filters & sort, sessions table with risk bar, WebSocket status chip + reconnect refetch).
+2. Wire `subscribeToExamTopics` to live-update flags/sessions and include an ARIA live region + "Review cue — not proof" label wherever flags appear.
+3. Align MSW assignment role-mismatch response (`409` per `aakarsh` M2) when convenient; add Vitest/RTL tests for M4.
+4. Keep `npm test && npm run build` green, update `coord/STATUS/samriddhi.md`, and push `origin member/samriddhi`.
+DON'T: Edit files outside `frontend/` and `coord/STATUS/samriddhi.md`.
+CONTRACT: v1.1 (M2-M3 collector & DemoPanel verified conformant).
+EXPECT: M4 proctor dashboard + tests green by next cycle.

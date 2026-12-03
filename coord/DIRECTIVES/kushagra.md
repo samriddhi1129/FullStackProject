@@ -1,11 +1,11 @@
-# Directive for kushagra — 2026-12-03T17:22:00+05:30 (monitor cycle 1)
-PRIORITY: Implement M1 proctor exam list, session list, and flag list in `com.examguard.proctor` with authz tests.
-READ: docs/CONTRACT.md (v1.1), docs/roles/PROCTOR.md.
+# Directive for kushagra — 2026-12-03T17:28:00+05:30 (monitor cycle 2)
+PRIORITY: Fix integration assertion in `ProctorM1QueryTest` and implement M3 timeline endpoint (`GET /api/sessions/{sessionId}/timeline`).
+READ: docs/CONTRACT.md (§6-§8), docs/roles/PROCTOR.md (M3, M4).
 DO:
-1. Replace 501 stubs in `com.examguard.proctor` for `GET /api/proctor/exams`, `GET /api/exams/{examId}/sessions`, and `GET /api/exams/{examId}/flags`.
-2. Enforce `AccessGuard.assertAssigned` (ADMIN sees all; PROCTOR only assigned exams) plus query filters, sorting, and paging.
-3. Add MockMvc tests in `src/test/**/proctor/**` covering assigned vs unassigned proctor (`403`) and candidate denial (`403`); keep `./mvnw -B verify` green.
-4. Update `coord/STATUS/kushagra.md` (AGENTS.md §6 template) and push `origin member/kushagra`.
+1. In `ProctorM1QueryTest.java:174`, replace `hasSize(1)` on `GET /api/proctor/exams` with `hasItem` / filtering for `examAssigned.getId()` so residual rows from other `@SpringBootTest` classes cannot flake integration.
+2. Implement M3 `GET /api/sessions/{sessionId}/timeline` (`?from=&to=&includeBenign=false`) returning `TimelineItemDto[]` sorted chronologically + tests.
+3. Start M4 `StompTopicGuard` + `FlagRaisedEvent`/`FlagReviewedEvent` WebSocket listeners if time permits.
+4. Keep `./mvnw -B verify` green, update `coord/STATUS/kushagra.md`, and push `origin member/kushagra`.
 DON'T: Edit `com.examguard.common`, `docs/CONTRACT.md`, `pom.xml`, or `AGENTS.md`.
-CONTRACT: v1.1 (no changes since skeleton-v1.1).
-EXPECT: M1 endpoints + negative authz tests green and `coord/STATUS/kushagra.md` updated by next cycle.
+CONTRACT: v1.1 (M1-M2 verified conformant).
+EXPECT: `ProctorM1QueryTest` integration-safe and M3 timeline green by next cycle.
