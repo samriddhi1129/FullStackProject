@@ -5,5 +5,5 @@ import java.util.Optional;
 
 public interface ScoringRule {
 
-    Optional<RuleHit> evaluate(Signal signal);
+    Optional<RuleHit> evaluate(Signal signal, SessionContext ctx);
 }

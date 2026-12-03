@@ -4,7 +4,7 @@ First-party page-integrity monitoring and advisory review dashboard built with S
 
 > **Ethics & Privacy Notice:** Only first-party page-integrity signals (visibility changes, window blur/focus, fullscreen exits, and unexpected DOM elements inside the demo exam container) are collected. No keystrokes, clipboard data, screenshots, or other-tab data are ever collected. All flags are **advisory review cues**, never proof of misconduct.
 
-## Running the Backend
+## Running the Backend in springboot
 
 Default profile is `dev` (in-memory H2 database, CORS enabled for `http://localhost:5173`, seeded demo users and one `DRAFT` demo exam):
 
@@ -58,3 +58,9 @@ Run tests & package verification:
 - Architecture & plug points: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Team rules: [AGENTS.md](AGENTS.md)
 - Role specs: [docs/roles/ADMIN.md](docs/roles/ADMIN.md), [docs/roles/CANDIDATE.md](docs/roles/CANDIDATE.md), [docs/roles/PROCTOR.md](docs/roles/PROCTOR.md), [docs/roles/FRONTEND.md](docs/roles/FRONTEND.md)
+
+# team members:
+1. Samriddhi Bansal
+2. Kajal Saraswat
+3. Aakarsh Kashyap
+4. Kushagra kansal
