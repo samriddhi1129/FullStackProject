@@ -1,5 +1,7 @@
 package com.examguard.proctor.controller;
 
+import com.examguard.common.domain.FlagStatus;
+import com.examguard.common.domain.Severity;
 import com.examguard.common.dto.FlagDto;
 import com.examguard.common.dto.PagedResponse;
 import com.examguard.common.dto.ReviewDto;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,8 +36,16 @@ public class ProctorFlagController {
     }
 
     @GetMapping("/exams/{examId}/flags")
-    public PagedResponse<FlagDto> listExamFlags(@PathVariable UUID examId) {
-        throw ApiException.notImplemented("GET /api/exams/" + examId + "/flags");
+    public PagedResponse<FlagDto> listExamFlags(
+        @PathVariable UUID examId,
+        @RequestParam(required = false) FlagStatus status,
+        @RequestParam(required = false) Severity severity,
+        @RequestParam(required = false) UUID sessionId,
+        @RequestParam(defaultValue = "createdAt,desc") String sort,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return proctorQueryService.listExamFlags(examId, status, severity, sessionId, sort, page, size);
     }
 
     @GetMapping("/flags/{flagId}")
