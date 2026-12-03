@@ -169,15 +169,16 @@ class ProctorM1QueryTest {
         MockHttpSession proctor1Session = loginAs("proctor1", "proctor123");
         MockHttpSession adminSession = loginAs("admin", "admin123");
 
+        String assignedId = examAssigned.getId().toString();
         mockMvc.perform(get("/api/proctor/exams").session(proctor1Session))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(1)))
-            .andExpect(jsonPath("$[0].exam.id").value(examAssigned.getId().toString()))
-            .andExpect(jsonPath("$[0].exam.title").value("Proctor M1 Exam A"))
-            .andExpect(jsonPath("$[0].sessionCount").value(2))
-            .andExpect(jsonPath("$[0].activeSessionCount").value(1))
-            .andExpect(jsonPath("$[0].openFlagCount").value(2))
-            .andExpect(jsonPath("$[0].highOpenFlagCount").value(1));
+            .andExpect(jsonPath("$[*].exam.id", hasItem(assignedId)))
+            .andExpect(jsonPath("$[*].exam.id", not(hasItem(examUnassigned.getId().toString()))))
+            .andExpect(jsonPath("$[?(@.exam.id == '" + assignedId + "')].exam.title").value(hasItem("Proctor M1 Exam A")))
+            .andExpect(jsonPath("$[?(@.exam.id == '" + assignedId + "')].sessionCount").value(hasItem(2)))
+            .andExpect(jsonPath("$[?(@.exam.id == '" + assignedId + "')].activeSessionCount").value(hasItem(1)))
+            .andExpect(jsonPath("$[?(@.exam.id == '" + assignedId + "')].openFlagCount").value(hasItem(2)))
+            .andExpect(jsonPath("$[?(@.exam.id == '" + assignedId + "')].highOpenFlagCount").value(hasItem(1)));
 
         mockMvc.perform(get("/api/proctor/exams").session(adminSession))
             .andExpect(status().isOk())

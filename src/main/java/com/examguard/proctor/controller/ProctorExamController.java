@@ -3,11 +3,10 @@ package com.examguard.proctor.controller;
 import com.examguard.common.domain.SessionStatus;
 import com.examguard.common.dto.PagedResponse;
 import com.examguard.common.dto.SessionSummaryDto;
-import com.examguard.common.error.ApiException;
 import com.examguard.proctor.dto.ProctorExamSummaryDto;
+import com.examguard.proctor.dto.WsInfoDto;
 import com.examguard.proctor.service.ProctorQueryService;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,7 +50,11 @@ public class ProctorExamController {
     }
 
     @GetMapping("/proctor/ws-info")
-    public Map<String, Object> getWsInfo() {
-        throw ApiException.notImplemented("GET /api/proctor/ws-info");
+    public WsInfoDto getWsInfo() {
+        return new WsInfoDto(
+            "/ws",
+            "/ws-sockjs",
+            List.of("/topic/exams/{id}/flags", "/topic/exams/{id}/sessions")
+        );
     }
 }

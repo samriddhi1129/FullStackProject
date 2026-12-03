@@ -35,4 +35,6 @@ public interface ProctorQueryService {
         int page,
         int size
     );
+
+    String exportFlagsCsv(UUID examId);
 }

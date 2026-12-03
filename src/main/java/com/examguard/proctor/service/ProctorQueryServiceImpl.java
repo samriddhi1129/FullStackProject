@@ -7,6 +7,7 @@ import com.examguard.common.domain.ExamAssignment;
 import com.examguard.common.domain.ExamSession;
 import com.examguard.common.domain.Flag;
 import com.examguard.common.domain.FlagStatus;
+import com.examguard.common.domain.Review;
 import com.examguard.common.domain.SessionStatus;
 import com.examguard.common.domain.Severity;
 import com.examguard.common.dto.DtoMapper;
@@ -20,6 +21,8 @@ import com.examguard.common.repo.AppUserRepository;
 import com.examguard.common.repo.ExamAssignmentRepository;
 import com.examguard.common.repo.ExamRepository;
 import com.examguard.common.repo.ExamSessionRepository;
+import com.examguard.common.repo.FlagRepository;
+import com.examguard.common.repo.ReviewRepository;
 import com.examguard.common.security.AccessGuard;
 import com.examguard.common.security.CurrentUser;
 import com.examguard.proctor.dto.ProctorExamSummaryDto;
@@ -75,6 +78,8 @@ public class ProctorQueryServiceImpl implements ProctorQueryService {
     private final ExamRepository examRepository;
     private final ExamAssignmentRepository assignmentRepository;
     private final ExamSessionRepository sessionRepository;
+    private final FlagRepository flagRepository;
+    private final ReviewRepository reviewRepository;
     private final AppUserRepository userRepository;
     private final ProctorSessionRepository proctorSessionRepository;
     private final ProctorFlagRepository proctorFlagRepository;
@@ -84,6 +89,8 @@ public class ProctorQueryServiceImpl implements ProctorQueryService {
         ExamRepository examRepository,
         ExamAssignmentRepository assignmentRepository,
         ExamSessionRepository sessionRepository,
+        FlagRepository flagRepository,
+        ReviewRepository reviewRepository,
         AppUserRepository userRepository,
         ProctorSessionRepository proctorSessionRepository,
         ProctorFlagRepository proctorFlagRepository,
@@ -92,6 +99,8 @@ public class ProctorQueryServiceImpl implements ProctorQueryService {
         this.examRepository = examRepository;
         this.assignmentRepository = assignmentRepository;
         this.sessionRepository = sessionRepository;
+        this.flagRepository = flagRepository;
+        this.reviewRepository = reviewRepository;
         this.userRepository = userRepository;
         this.proctorSessionRepository = proctorSessionRepository;
         this.proctorFlagRepository = proctorFlagRepository;
@@ -276,6 +285,74 @@ public class ProctorQueryServiceImpl implements ProctorQueryService {
             .toList();
 
         return new PagedResponse<>(items, flagPage.getNumber(), flagPage.getSize(), flagPage.getTotalElements());
+    }
+
+    @Override
+    public String exportFlagsCsv(UUID examId) {
+        if (!examRepository.existsById(examId)) {
+            throw new NotFoundException("Exam not found: " + examId);
+        }
+        accessGuard.assertAssigned(CurrentUser.id(), examId, AssignmentRole.PROCTOR);
+
+        List<Flag> flags = new ArrayList<>(flagRepository.findByExamId(examId));
+        flags.sort(Comparator.comparing(Flag::getFirstSignalAt).thenComparing(Flag::getId));
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("flagId,candidate,severity,score,ruleId,status,firstSignalAt,lastSignalAt,reviewNote\n");
+
+        if (flags.isEmpty()) {
+            return csv.toString();
+        }
+
+        Set<UUID> sessionIds = flags.stream().map(Flag::getSessionId).collect(Collectors.toSet());
+        Map<UUID, ExamSession> sessionsById = sessionRepository.findAllById(sessionIds).stream()
+            .collect(Collectors.toMap(ExamSession::getId, Function.identity()));
+
+        Set<UUID> candidateIds = sessionsById.values().stream()
+            .map(ExamSession::getCandidateId)
+            .collect(Collectors.toSet());
+        Map<UUID, AppUser> usersById = candidateIds.isEmpty()
+            ? Map.of()
+            : userRepository.findAllByIdIn(candidateIds).stream()
+                .collect(Collectors.toMap(AppUser::getId, Function.identity()));
+
+        List<UUID> flagIds = flags.stream().map(Flag::getId).toList();
+        Map<UUID, Review> latestReviewByFlag = new HashMap<>();
+        for (Review review : reviewRepository.findByFlagIdInOrderByCreatedAtAsc(flagIds)) {
+            latestReviewByFlag.put(review.getFlagId(), review);
+        }
+
+        for (Flag flag : flags) {
+            ExamSession session = sessionsById.get(flag.getSessionId());
+            AppUser candidate = session == null ? null : usersById.get(session.getCandidateId());
+            Review latestReview = latestReviewByFlag.get(flag.getId());
+
+            csv.append(escapeCsv(flag.getId().toString())).append(',')
+                .append(escapeCsv(candidate != null ? candidate.getUsername() : "")).append(',')
+                .append(escapeCsv(flag.getSeverity().name())).append(',')
+                .append(flag.getScore()).append(',')
+                .append(escapeCsv(flag.getRuleId())).append(',')
+                .append(escapeCsv(flag.getStatus().name())).append(',')
+                .append(escapeCsv(flag.getFirstSignalAt().toString())).append(',')
+                .append(escapeCsv(flag.getLastSignalAt().toString())).append(',')
+                .append(escapeCsv(latestReview != null && latestReview.getNote() != null ? latestReview.getNote() : ""))
+                .append('\n');
+        }
+        return csv.toString();
+    }
+
+    private static String escapeCsv(String value) {
+        if (value == null) {
+            return "";
+        }
+        boolean needsQuotes = value.indexOf(',') >= 0
+            || value.indexOf('"') >= 0
+            || value.indexOf('\n') >= 0
+            || value.indexOf('\r') >= 0;
+        if (!needsQuotes) {
+            return value;
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     private Map<UUID, long[]> aggregateSessionCounts(Collection<UUID> examIds) {

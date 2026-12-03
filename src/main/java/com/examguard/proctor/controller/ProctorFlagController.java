@@ -5,7 +5,6 @@ import com.examguard.common.domain.Severity;
 import com.examguard.common.dto.FlagDto;
 import com.examguard.common.dto.PagedResponse;
 import com.examguard.common.dto.ReviewDto;
-import com.examguard.common.error.ApiException;
 import com.examguard.proctor.dto.AddFlagNoteRequest;
 import com.examguard.proctor.dto.FlagDetailDto;
 import com.examguard.proctor.dto.FlagReviewResponseDto;
@@ -15,7 +14,10 @@ import com.examguard.proctor.service.ProctorQueryService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -81,7 +83,11 @@ public class ProctorFlagController {
     }
 
     @GetMapping(value = "/exams/{examId}/export/flags.csv", produces = "text/csv")
-    public String exportFlagsCsv(@PathVariable UUID examId) {
-        throw ApiException.notImplemented("GET /api/exams/" + examId + "/export/flags.csv");
+    public ResponseEntity<String> exportFlagsCsv(@PathVariable UUID examId) {
+        String csv = proctorQueryService.exportFlagsCsv(examId);
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"flags-" + examId + ".csv\"")
+            .body(csv);
     }
 }
