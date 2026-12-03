@@ -5,6 +5,9 @@ import { defaultRouteForRole, useAuth } from './auth/AuthContext';
 import { AppShell } from './components/AppShell';
 import { ForbiddenPage, LoadingState } from './components/FeedbackStates';
 import { LoginPage } from './pages/LoginPage';
+import { CandidateExamsPage } from './pages/candidate/CandidateExamsPage';
+import { CandidateNoticePage } from './pages/candidate/CandidateNoticePage';
+import { CandidateExamPage } from './pages/candidate/CandidateExamPage';
 import type { WsConnectionStatus } from './mocks/fakeStomp';
 
 function RequireAuth({ allowedRoles }: { allowedRoles?: Role[] }) {
@@ -73,9 +76,9 @@ export function App() {
           </Route>
 
           <Route element={<RequireAuth allowedRoles={['CANDIDATE']} />}>
-            <Route path="/candidate/exams" element={<PlaceholderView title="Candidate Exams" />} />
-            <Route path="/candidate/session/:id/notice" element={<PlaceholderView title="Monitoring Notice" />} />
-            <Route path="/candidate/session/:id/exam" element={<PlaceholderView title="Demo Exam" />} />
+            <Route path="/candidate/exams" element={<CandidateExamsPage />} />
+            <Route path="/candidate/session/:id/notice" element={<CandidateNoticePage />} />
+            <Route path="/candidate/session/:id/exam" element={<CandidateExamPage />} />
           </Route>
         </Route>
       </Route>

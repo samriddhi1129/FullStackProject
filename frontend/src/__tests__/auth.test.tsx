@@ -61,7 +61,7 @@ describe('Auth & role routing (M1)', () => {
     await user.type(screen.getByLabelText(/Password/i), 'cand123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
 
-    expect(await screen.findByRole('heading', { name: /Candidate Exams/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /My Assigned Exams/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Logout/i }));
     await waitFor(() => {
@@ -77,7 +77,7 @@ describe('Auth & role routing (M1)', () => {
     await user.type(screen.getByLabelText(/Username/i), 'candidate1');
     await user.type(screen.getByLabelText(/Password/i), 'cand123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
-    await screen.findByRole('heading', { name: /Candidate Exams/i });
+    await screen.findByRole('heading', { name: /My Assigned Exams/i });
 
     // Re-render at /admin/exams while session is authenticated as candidate1
     renderApp('/admin/exams');
