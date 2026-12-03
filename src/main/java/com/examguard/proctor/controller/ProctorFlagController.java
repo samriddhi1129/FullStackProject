@@ -6,10 +6,14 @@ import com.examguard.common.dto.FlagDto;
 import com.examguard.common.dto.PagedResponse;
 import com.examguard.common.dto.ReviewDto;
 import com.examguard.common.error.ApiException;
+import com.examguard.proctor.dto.AddFlagNoteRequest;
+import com.examguard.proctor.dto.FlagDetailDto;
+import com.examguard.proctor.dto.FlagReviewResponseDto;
+import com.examguard.proctor.dto.ReviewFlagRequest;
 import com.examguard.proctor.service.FlagReviewService;
 import com.examguard.proctor.service.ProctorQueryService;
+import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,24 +54,30 @@ public class ProctorFlagController {
     }
 
     @GetMapping("/flags/{flagId}")
-    public Map<String, Object> getFlagDetail(@PathVariable UUID flagId) {
-        throw ApiException.notImplemented("GET /api/flags/" + flagId);
+    public FlagDetailDto getFlagDetail(@PathVariable UUID flagId) {
+        return flagReviewService.getFlagDetail(flagId);
     }
 
     @PatchMapping("/flags/{flagId}/review")
-    public Map<String, Object> reviewFlag(@PathVariable UUID flagId) {
-        throw ApiException.notImplemented("PATCH /api/flags/" + flagId + "/review");
+    public FlagReviewResponseDto reviewFlag(
+        @PathVariable UUID flagId,
+        @Valid @RequestBody ReviewFlagRequest request
+    ) {
+        return flagReviewService.reviewFlag(flagId, request);
     }
 
     @PostMapping("/flags/{flagId}/notes")
     @ResponseStatus(HttpStatus.CREATED)
-    public ReviewDto addNote(@PathVariable UUID flagId) {
-        throw ApiException.notImplemented("POST /api/flags/" + flagId + "/notes");
+    public ReviewDto addNote(
+        @PathVariable UUID flagId,
+        @Valid @RequestBody AddFlagNoteRequest request
+    ) {
+        return flagReviewService.addNote(flagId, request);
     }
 
     @GetMapping("/flags/{flagId}/reviews")
     public List<ReviewDto> listReviews(@PathVariable UUID flagId) {
-        throw ApiException.notImplemented("GET /api/flags/" + flagId + "/reviews");
+        return flagReviewService.listReviews(flagId);
     }
 
     @GetMapping(value = "/exams/{examId}/export/flags.csv", produces = "text/csv")
