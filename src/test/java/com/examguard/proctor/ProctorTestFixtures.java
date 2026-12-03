@@ -186,6 +186,65 @@ public class ProctorTestFixtures {
         eventPublisher.publishEvent(new SessionChangedEvent(sessionId, examId));
     }
 
+    /**
+     * Simulates Candidate-role scoring raising a new flag with linked signal evidence
+     * and updating session aggregates, then publishes FlagRaisedEvent(created=true) and SessionChangedEvent.
+     */
+    public Flag raiseSyntheticFlag(
+        UUID sessionId,
+        UUID examId,
+        String ruleId,
+        Severity severity,
+        int score,
+        String title,
+        String summary,
+        Instant at
+    ) {
+        Flag flag = createFlag(
+            sessionId, examId, ruleId, severity, score,
+            FlagStatus.OPEN, title, summary, at, at, 1
+        );
+        createSignal(
+            sessionId, UUID.randomUUID(), SignalType.DOM_ELEMENT_ADDED,
+            at, at, "{\"synthetic\":true,\"ruleId\":\"" + ruleId + "\"}",
+            score, ruleId, flag.getId()
+        );
+        ExamSession session = sessionRepository.findById(sessionId).orElseThrow();
+        session.setFlagCount(session.getFlagCount() + 1);
+        session.setSignalCount(session.getSignalCount() + 1);
+        session.setRiskScore(Math.min(100, session.getRiskScore() + score));
+        session.setLastSignalAt(at);
+        sessionRepository.save(session);
+
+        publishFlagRaised(flag.getId(), examId, true);
+        publishSessionChanged(sessionId, examId);
+        return flag;
+    }
+
+    /**
+     * Simulates Candidate-role deduplication extending an existing flag and publishes FlagRaisedEvent(created=false).
+     */
+    public Flag extendFlag(UUID flagId, int newScore, Severity newSeverity, Instant at) {
+        Flag flag = flagRepository.findById(flagId).orElseThrow();
+        flag.setSignalCount(flag.getSignalCount() + 1);
+        flag.setLastSignalAt(at);
+        flag.setUpdatedAt(at);
+        if (newScore > flag.getScore()) {
+            flag.setScore(newScore);
+            flag.setSeverity(newSeverity);
+        }
+        Flag saved = flagRepository.save(flag);
+
+        createSignal(
+            saved.getSessionId(), UUID.randomUUID(), SignalType.DOM_ELEMENT_ADDED,
+            at, at, "{\"synthetic\":true,\"extended\":true}",
+            newScore, saved.getRuleId(), saved.getId()
+        );
+
+        publishFlagRaised(saved.getId(), saved.getExamId(), false);
+        return saved;
+    }
+
     @Transactional
     public void cleanupExams(List<UUID> examIds) {
         for (UUID examId : examIds) {

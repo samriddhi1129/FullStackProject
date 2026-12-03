@@ -72,7 +72,7 @@ public class ProctorBroadcastServiceImpl implements ProctorBroadcastService {
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
         this.sessionThrottleMs = Math.max(0L, sessionThrottleMs);
-        this.throttleEntryTtlMs = Math.max(1000L, throttleEntryTtlMs);
+        this.throttleEntryTtlMs = Math.max(50L, throttleEntryTtlMs);
     }
 
     @PreDestroy
