@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: examguard
+  profiles:
+    default: dev
+  config:
+    import:
+      - optional:classpath:application-admin.yml
+      - optional:classpath:application-candidate.yml
+      - optional:classpath:application-proctor.yml
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        name: JSESSIONID
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+examguard:
+  cors:
+    allowed-origins: []

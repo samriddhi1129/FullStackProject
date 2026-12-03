@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${EXAMGUARD_DB_URL:jdbc:postgresql://localhost:5432/examguard}
+    driver-class-name: org.postgresql.Driver
+    username: ${EXAMGUARD_DB_USER:examguard}
+    password: ${EXAMGUARD_DB_PASSWORD:examguard}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
