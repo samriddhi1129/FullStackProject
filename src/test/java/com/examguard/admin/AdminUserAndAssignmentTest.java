@@ -8,14 +8,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.examguard.admin.repo.AuditLogRepository;
 import com.examguard.common.domain.AppUser;
+import com.examguard.common.domain.Exam;
+import com.examguard.common.domain.ExamAssignment;
 import com.examguard.common.domain.ExamSession;
 import com.examguard.common.domain.SessionStatus;
 import com.examguard.common.repo.AppUserRepository;
+import com.examguard.common.repo.ExamAssignmentRepository;
+import com.examguard.common.repo.ExamRepository;
 import com.examguard.common.repo.ExamSessionRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -43,6 +53,55 @@ class AdminUserAndAssignmentTest {
 
     @Autowired
     private ExamSessionRepository sessionRepository;
+
+    @Autowired
+    private ExamRepository examRepository;
+
+    @Autowired
+    private ExamAssignmentRepository assignmentRepository;
+
+    @Autowired
+    private AuditLogRepository auditLogRepository;
+
+    private Set<UUID> baselineExamIds;
+    private Set<UUID> baselineUserIds;
+    private Set<UUID> baselineAuditIds;
+
+    @BeforeEach
+    void captureBaseline() {
+        baselineExamIds = examRepository.findAll().stream().map(Exam::getId).collect(Collectors.toSet());
+        baselineUserIds = userRepository.findAll().stream().map(AppUser::getId).collect(Collectors.toSet());
+        baselineAuditIds = auditLogRepository.findAll().stream().map(a -> a.getId()).collect(Collectors.toSet());
+    }
+
+    @AfterEach
+    void cleanupTestData() {
+        List<ExamSession> extraSessions = sessionRepository.findAll().stream()
+            .filter(s -> !baselineExamIds.contains(s.getExamId())).toList();
+        if (!extraSessions.isEmpty()) {
+            sessionRepository.deleteAllInBatch(extraSessions);
+        }
+        List<ExamAssignment> extraAssignments = assignmentRepository.findAll().stream()
+            .filter(a -> !baselineExamIds.contains(a.getExamId())).toList();
+        if (!extraAssignments.isEmpty()) {
+            assignmentRepository.deleteAllInBatch(extraAssignments);
+        }
+        List<Exam> extraExams = examRepository.findAll().stream()
+            .filter(e -> !baselineExamIds.contains(e.getId())).toList();
+        if (!extraExams.isEmpty()) {
+            examRepository.deleteAllInBatch(extraExams);
+        }
+        List<AppUser> extraUsers = userRepository.findAll().stream()
+            .filter(u -> !baselineUserIds.contains(u.getId())).toList();
+        if (!extraUsers.isEmpty()) {
+            userRepository.deleteAllInBatch(extraUsers);
+        }
+        var extraAudits = auditLogRepository.findAll().stream()
+            .filter(a -> !baselineAuditIds.contains(a.getId())).toList();
+        if (!extraAudits.isEmpty()) {
+            auditLogRepository.deleteAllInBatch(extraAudits);
+        }
+    }
 
     @Test
     void createListFilterAndDuplicateUserGuards() throws Exception {
