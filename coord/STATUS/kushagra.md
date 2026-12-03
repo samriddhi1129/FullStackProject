@@ -1,15 +1,16 @@
-# STATUS kushagra — 2026-12-03T12:10:30Z
-Role: PROCTOR   Branch: member/kushagra   HEAD: a2a9147
-Build: green   Tests: 88 passing / 0 failing
+# STATUS kushagra — 2026-12-03T11:50:35Z
+Role: PROCTOR   Branch: member/kushagra   HEAD: f0a470b
+Build: green   Tests: 77 passing / 0 failing
 ## Done since last update
-- Addressed Monitor Cycle 2 directive: updated `ProctorM1QueryTest` to assert `hasItem`/JSONPath filter instead of `hasSize(1)` on `GET /api/proctor/exams` for integration safety.
-- Implemented M5 endpoints: `GET /api/proctor/ws-info` (`WsInfoDto`) and `GET /api/exams/{examId}/export/flags.csv` (RFC 4180 CSV escaping, latest review note, authz checks).
-- Added `ProctorM5ExportAndThrottleTest` verifying `ws-info`, CSV export + escaping + authz, and 1/sec/session coalescing throttle on `SessionChangedEvent`.
+- Implemented M1 endpoints: `GET /api/proctor/exams`, `GET /api/exams/{examId}/sessions`, `GET /api/proctor/sessions/{sessionId}`, and `GET /api/exams/{examId}/flags` with filtering, sorting, paging, and `ExamAssignment` authorization.
+- Added `ProctorSessionRepository` and `ProctorFlagRepository` in `com.examguard.proctor.repo` (including `PESSIMISTIC_WRITE` lock query for M2 and grouped count queries for exam summaries).
+- Added `ProctorTestFixtures` and `ProctorM1QueryTest` (covering assigned vs unassigned proctor, candidate, unauthenticated, 404, filters, sorts, paging).
 ## In progress
-- M6: Enhance `ProctorTestFixtures` fake-data & event helper for `FlagRaisedEvent` (`created=true` and `created=false`) / `SessionChangedEvent` end-to-end tests.
+- M2: Flag detail (`GET /api/flags/{flagId}`), review workflow (`PATCH /api/flags/{flagId}/review`), notes (`POST /api/flags/{flagId}/notes`), and review history (`GET /api/flags/{flagId}/reviews`).
 ## Next
-- M6 fixture polish + M7 performance verification (500-session broadcast, throttle map memory eviction, query index/EXPLAIN checks).
+- M2 implementation and tests, followed by M3 timeline, M4/M5 WebSocket + throttling + CSV export + `ws-info`, and M7 performance checks.
 ## Blocked / questions (name the member)
-- None.
+- None (using test fixtures until Candidate role produces live events).
 ## Contract notes (anything ambiguous you assumed)
-- CSV export orders flags by `firstSignalAt, id` and uses the latest `Review` by `createdAt` (`""` if no review or null note).
+- Checked resource existence before `AccessGuard.assertAssigned` so non-existent IDs return `404 NOT_FOUND` (consistent with `SecurityRulesTest`) while existing unassigned exams return `403 NOT_ASSIGNED`.
+- `maxSeverity` on `SessionSummaryDto` defaults to `Severity.NONE` when a session has no flags.

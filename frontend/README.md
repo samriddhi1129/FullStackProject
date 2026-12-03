@@ -8,4 +8,6 @@ From `frontend/`:
 ```bash
 npm run build:spring
 ```
-This copies `frontend/dist/` into `../src/main/resources/static/` (ignored by git) so Spring Boot serves the SPA at `http://localhost:8080/`.
+This copies `frontend/dist/` into `../src/main/resources/static/` (ignored by git) so Spring Boot serves the SPA at `http://localhost:8080/`
+
+# localhost:5173
