@@ -51,3 +51,10 @@ Owned by the ADMIN role (`member/aakarsh`). See [docs/roles/ADMIN.md](../docs/ro
 - `--cleanup=true|false`
 
 Reports are written to `loadtest/results/<yyyyMMdd-HHmmss>.json` and `<id>.md` and served via `GET /api/admin/loadtest/results`.
+
+## Security & Hardening Notes (ADMIN Role)
+
+- **Login Brute-Force Limiter (`LoginRateLimitFilter`):** Limits repeated `401` failures on `POST /api/auth/login` (`5` failures / `60s` per `(IP, username)` and `30` failures / `60s` per `IP`), returning `429 RATE_LIMITED` with `Retry-After`. Successful logins are never throttled and clear the per-user failure counter, so concurrent load-test logins proceed unhindered. Tunable via `examguard.security.login-limiter.*` in `application-admin.yml`.
+- **Security Headers (`SecurityHeadersFilter`):** Adds `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()`, and `X-Content-Type-Options: nosniff` (skipping strict CSP on `/h2-console` and `/swagger-ui` in dev).
+- **CSRF Trade-off (Demo vs. Production):** In `common.security.SecurityConfig`, CSRF is disabled for `/api/**`, `/ws/**`, and `/ws-sockjs/**` to simplify demo SPA and standalone load-test clients (`JSESSIONID` uses `SameSite=Lax`, `HttpOnly`). Before production deployment, enable `CookieCsrfTokenRepository.withHttpOnlyFalse()` in `SecurityConfig` and have clients forward the `X-XSRF-TOKEN` header on state-changing requests.
+

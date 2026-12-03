@@ -85,9 +85,54 @@ class LoadTestSeedAndCleanupTest {
 
     @BeforeEach
     void captureBaseline() {
+        purgePriorLoadTestData();
         baselineExamIds = examRepository.findAll().stream().map(Exam::getId).collect(Collectors.toSet());
         baselineUserIds = userRepository.findAll().stream().map(AppUser::getId).collect(Collectors.toSet());
         baselineAuditIds = auditLogRepository.findAll().stream().map(a -> a.getId()).collect(Collectors.toSet());
+    }
+
+    private void purgePriorLoadTestData() {
+        List<Exam> priorExams = examRepository.findAll().stream()
+            .filter(e -> "Synthetic Load Test Exam".equals(e.getTitle())
+                || e.getTitle().startsWith("Load Test "))
+            .toList();
+        if (!priorExams.isEmpty()) {
+            Set<UUID> priorExamIds = priorExams.stream().map(Exam::getId).collect(Collectors.toSet());
+            List<ExamSession> priorSessions = sessionRepository.findAll().stream()
+                .filter(s -> priorExamIds.contains(s.getExamId())).toList();
+            if (!priorSessions.isEmpty()) {
+                Set<UUID> sessionIds = priorSessions.stream().map(ExamSession::getId).collect(Collectors.toSet());
+                List<Signal> priorSignals = signalRepository.findAll().stream()
+                    .filter(sig -> sessionIds.contains(sig.getSessionId())).toList();
+                if (!priorSignals.isEmpty()) {
+                    signalRepository.deleteAllInBatch(priorSignals);
+                }
+                sessionRepository.deleteAllInBatch(priorSessions);
+            }
+            List<Flag> priorFlags = flagRepository.findAll().stream()
+                .filter(f -> priorExamIds.contains(f.getExamId())).toList();
+            if (!priorFlags.isEmpty()) {
+                Set<UUID> flagIds = priorFlags.stream().map(Flag::getId).collect(Collectors.toSet());
+                List<Review> priorReviews = reviewRepository.findAll().stream()
+                    .filter(r -> flagIds.contains(r.getFlagId())).toList();
+                if (!priorReviews.isEmpty()) {
+                    reviewRepository.deleteAllInBatch(priorReviews);
+                }
+                flagRepository.deleteAllInBatch(priorFlags);
+            }
+            List<ExamAssignment> priorAssignments = assignmentRepository.findAll().stream()
+                .filter(a -> priorExamIds.contains(a.getExamId())).toList();
+            if (!priorAssignments.isEmpty()) {
+                assignmentRepository.deleteAllInBatch(priorAssignments);
+            }
+            examRepository.deleteAllInBatch(priorExams);
+        }
+        List<AppUser> priorUsers = new java.util.ArrayList<>();
+        priorUsers.addAll(userRepository.findByUsernameStartingWith("load_c"));
+        priorUsers.addAll(userRepository.findByUsernameStartingWith("load_p"));
+        if (!priorUsers.isEmpty()) {
+            userRepository.deleteAllInBatch(priorUsers);
+        }
     }
 
     @AfterEach

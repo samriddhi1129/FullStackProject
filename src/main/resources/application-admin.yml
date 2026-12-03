@@ -3,6 +3,12 @@ examguard:
     results-dir: loadtest/results
   admin:
     seed-password: ${EXAMGUARD_ADMIN_PASSWORD:admin123}
+  security:
+    login-limiter:
+      enabled: true
+      max-failures-per-user: 5
+      max-failures-per-ip: 30
+      window-seconds: 60
 
 spring:
   datasource:
