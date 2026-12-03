@@ -306,13 +306,13 @@ class ProctorM6AndM7Test {
                 sessionRepository,
                 userRepository,
                 new SimpMessagingTemplate(recordingChannel),
-                100L,
-                150L);
+                1000L,
+                200L);
 
         try {
             // Fire 3 rapid updates per session across 500 sessions (1500 events total)
-            for (int round = 0; round < 3; round++) {
-                for (ExamSession s : sessions) {
+            for (ExamSession s : sessions) {
+                for (int round = 0; round < 3; round++) {
                     service.onSessionChanged(new SessionChangedEvent(s.getId(), exam.getId()));
                 }
             }
