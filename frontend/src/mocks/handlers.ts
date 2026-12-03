@@ -329,7 +329,7 @@ export const handlers = [
     const target = mockDb.users.find((u) => u.id === body.userId);
     if (!target) return apiError(404, 'NOT_FOUND', 'User not found');
     if (target.role !== body.assignmentRole) {
-      return apiError(400, 'VALIDATION_FAILED', 'Assignment role must match user role');
+      return apiError(409, 'CONFLICT', 'Assignment role must match user role');
     }
     if (mockDb.assignments.some((a) => a.examId === exam.id && a.user.id === target.id)) {
       return apiError(409, 'CONFLICT', 'User is already assigned to this exam');

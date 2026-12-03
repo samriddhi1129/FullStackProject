@@ -12,6 +12,9 @@ import { ProctorExamsPage } from './pages/proctor/ProctorExamsPage';
 import { ProctorExamDashboardPage } from './pages/proctor/ProctorExamDashboardPage';
 import { FlagEvidencePage } from './pages/proctor/FlagEvidencePage';
 import { SessionTimelinePage } from './pages/proctor/SessionTimelinePage';
+import { AdminExamsPage } from './pages/admin/AdminExamsPage';
+import { AdminExamDetailPage } from './pages/admin/AdminExamDetailPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import type { WsConnectionStatus } from './mocks/fakeStomp';
 
 function RequireAuth({ allowedRoles }: { allowedRoles?: Role[] }) {
@@ -66,9 +69,9 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell wsStatus={wsStatus} />}>
           <Route element={<RequireAuth allowedRoles={['ADMIN']} />}>
-            <Route path="/admin/exams" element={<PlaceholderView title="Admin Exams" />} />
-            <Route path="/admin/exams/:id" element={<PlaceholderView title="Admin Exam Detail" />} />
-            <Route path="/admin/users" element={<PlaceholderView title="Admin Users" />} />
+            <Route path="/admin/exams" element={<AdminExamsPage />} />
+            <Route path="/admin/exams/:id" element={<AdminExamDetailPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/loadtest" element={<PlaceholderView title="Admin Load Test" />} />
           </Route>
 

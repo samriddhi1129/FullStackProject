@@ -48,7 +48,7 @@ describe('Auth & role routing (M1)', () => {
     await user.type(screen.getByLabelText(/Password/i), 'admin123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
 
-    expect(await screen.findByRole('heading', { name: /Admin Exams/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Exam Administration/i })).toBeInTheDocument();
     expect(screen.getByText(/System Admin/i)).toBeInTheDocument();
   });
 
