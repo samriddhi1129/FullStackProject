@@ -43,19 +43,22 @@ public class ExamServiceImpl implements ExamService {
     private final ExamSessionRepository sessionRepository;
     private final AccessGuard accessGuard;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     public ExamServiceImpl(
         ExamRepository examRepository,
         ExamAssignmentRepository assignmentRepository,
         ExamSessionRepository sessionRepository,
         AccessGuard accessGuard,
-        ApplicationEventPublisher eventPublisher
+        ApplicationEventPublisher eventPublisher,
+        AuditService auditService
     ) {
         this.examRepository = examRepository;
         this.assignmentRepository = assignmentRepository;
         this.sessionRepository = sessionRepository;
         this.accessGuard = accessGuard;
         this.eventPublisher = eventPublisher;
+        this.auditService = auditService;
     }
 
     @Override
@@ -75,6 +78,9 @@ public class ExamServiceImpl implements ExamService {
         exam.setCreatedAt(Instant.now());
 
         Exam saved = examRepository.save(exam);
+        auditService.record(
+            "EXAM_CREATED", "EXAM", saved.getId().toString(),
+            "Created exam '" + saved.getTitle() + "'");
         return DtoMapper.toExamDto(saved);
     }
 
@@ -135,6 +141,9 @@ public class ExamServiceImpl implements ExamService {
         }
 
         Exam saved = examRepository.save(exam);
+        auditService.record(
+            "EXAM_UPDATED", "EXAM", saved.getId().toString(),
+            "Updated exam '" + saved.getTitle() + "' (noticeVersion=" + saved.getNoticeVersion() + ")");
         return DtoMapper.toExamDto(saved);
     }
 
@@ -153,7 +162,11 @@ public class ExamServiceImpl implements ExamService {
                     "Exam activation requires at least 1 proctor and 1 candidate assigned");
             }
             exam.setStatus(ExamStatus.ACTIVE);
-            return DtoMapper.toExamDto(examRepository.save(exam));
+            Exam saved = examRepository.save(exam);
+            auditService.record(
+                "EXAM_STATUS_CHANGED", "EXAM", saved.getId().toString(),
+                "Status changed DRAFT -> ACTIVE");
+            return DtoMapper.toExamDto(saved);
         }
 
         if (current == ExamStatus.ACTIVE && target == ExamStatus.ENDED) {
@@ -178,6 +191,9 @@ public class ExamServiceImpl implements ExamService {
                     eventPublisher.publishEvent(new SessionChangedEvent(session.getId(), id));
                 }
             }
+            auditService.record(
+                "EXAM_STATUS_CHANGED", "EXAM", saved.getId().toString(),
+                "Status changed ACTIVE -> ENDED (closed " + openSessions.size() + " open sessions)");
             return DtoMapper.toExamDto(saved);
         }
 
@@ -196,6 +212,9 @@ public class ExamServiceImpl implements ExamService {
         }
         assignmentRepository.deleteByExamId(id);
         examRepository.delete(exam);
+        auditService.record(
+            "EXAM_DELETED", "EXAM", id.toString(),
+            "Deleted draft exam '" + exam.getTitle() + "'");
     }
 
     private Exam findExamOrThrow(UUID id) {

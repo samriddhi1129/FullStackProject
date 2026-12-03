@@ -36,17 +36,20 @@ public class AssignmentServiceImpl implements AssignmentService {
     private final AppUserRepository userRepository;
     private final ExamAssignmentRepository assignmentRepository;
     private final ExamSessionRepository sessionRepository;
+    private final AuditService auditService;
 
     public AssignmentServiceImpl(
         ExamRepository examRepository,
         AppUserRepository userRepository,
         ExamAssignmentRepository assignmentRepository,
-        ExamSessionRepository sessionRepository
+        ExamSessionRepository sessionRepository,
+        AuditService auditService
     ) {
         this.examRepository = examRepository;
         this.userRepository = userRepository;
         this.assignmentRepository = assignmentRepository;
         this.sessionRepository = sessionRepository;
+        this.auditService = auditService;
     }
 
     @Override
@@ -70,6 +73,9 @@ public class AssignmentServiceImpl implements AssignmentService {
         ExamAssignment assignment = new ExamAssignment(
             examId, user.getId(), request.assignmentRole(), Instant.now());
         ExamAssignment saved = assignmentRepository.save(assignment);
+        auditService.record(
+            "ASSIGNMENT_ADDED", "ASSIGNMENT", saved.getId().toString(),
+            "Assigned " + user.getUsername() + " as " + request.assignmentRole() + " to exam " + examId);
         return DtoMapper.toAssignmentDto(saved, user);
     }
 
@@ -116,6 +122,9 @@ public class AssignmentServiceImpl implements AssignmentService {
         if (!toSave.isEmpty()) {
             assignmentRepository.saveAll(toSave);
         }
+        auditService.record(
+            "ASSIGNMENT_BULK_ADDED", "EXAM", examId.toString(),
+            "Bulk assigned " + created + " users as " + request.assignmentRole() + " (skipped " + skipped + ")");
         return Map.of("created", created, "skipped", skipped);
     }
 
@@ -158,6 +167,10 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         assignmentRepository.delete(assignment);
+        auditService.record(
+            "ASSIGNMENT_REMOVED", "ASSIGNMENT", assignmentId.toString(),
+            "Removed " + assignment.getAssignmentRole() + " assignment for user "
+                + assignment.getUserId() + " on exam " + examId);
     }
 
     private Exam findExamOrThrow(UUID examId) {

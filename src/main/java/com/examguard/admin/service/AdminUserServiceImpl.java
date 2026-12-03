@@ -22,10 +22,16 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
-    public AdminUserServiceImpl(AppUserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AdminUserServiceImpl(
+        AppUserRepository userRepository,
+        PasswordEncoder passwordEncoder,
+        AuditService auditService
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Override
@@ -44,6 +50,9 @@ public class AdminUserServiceImpl implements AdminUserService {
         );
         try {
             AppUser saved = userRepository.save(user);
+            auditService.record(
+                "USER_CREATED", "USER", saved.getId().toString(),
+                "Created user '" + saved.getUsername() + "' with role " + saved.getRole());
             return DtoMapper.toAuthUser(saved);
         } catch (DataIntegrityViolationException ex) {
             throw new ConflictException("Username already exists: " + username);

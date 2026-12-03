@@ -291,7 +291,16 @@ class ExamControllerTest {
         MockHttpSession admin = login("admin", "admin123");
         MockHttpSession proctor1Session = login("proctor1", "proctor123");
         MockHttpSession candidate1Session = login("candidate1", "cand123");
-        MockHttpSession candidate2Session = login("candidate2", "cand123");
+
+        String unassignedUsername = "m1_cand_none_" + UUID.randomUUID().toString().substring(0, 6);
+        mockMvc.perform(post("/api/admin/users")
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username":"%s","password":"password123","displayName":"Unassigned Cand","role":"CANDIDATE"}
+                    """.formatted(unassignedUsername)))
+            .andExpect(status().isCreated());
+        MockHttpSession unassignedCandSession = login(unassignedUsername, "password123");
 
         UUID assignedExamId = createDraftExam(admin, "Assigned Exam Filter Test");
         UUID unassignedExamId = createDraftExam(admin, "Unassigned Exam Filter Test");
@@ -321,8 +330,8 @@ class ExamControllerTest {
         assertThat(extractIds(cand1List)).contains(assignedExamId.toString())
             .doesNotContain(unassignedExamId.toString());
 
-        // Candidate2 has no assignments
-        mockMvc.perform(get("/api/exams").session(candidate2Session))
+        // Fresh candidate has no assignments
+        mockMvc.perform(get("/api/exams").session(unassignedCandSession))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items").isEmpty());
 
