@@ -1,16 +1,18 @@
-# STATUS samriddhi — 2026-12-03T17:38:16+05:30
-Role: FRONTEND   Branch: member/samriddhi   HEAD: 37a63fb
-Build: green   Tests: 20 passing / 0 failing
+# STATUS samriddhi — 2026-12-03T17:41:45+05:30
+Role: FRONTEND   Branch: member/samriddhi   HEAD: ee3438c
+Build: green   Tests: 22 passing / 0 failing
 ## Done since last update
-- Completed Milestone M7 (Admin load-test page + results charts):
-  - `AdminLoadTestPage` (`/admin/loadtest`): cohort seed/cleanup form (`POST /api/admin/loadtest/seed`, `DELETE /api/admin/loadtest/{examId}`), recorded runs table, and detailed report view with PASS/FAIL verdict badges, threshold checks, ingest latency + WS lag percentile bar charts (`p50`/`p95`/`p99`/`max`), and `.md` summary viewer.
-  - Verified JSON shape against `origin/member/aakarsh:loadtest/results/20261203-115917.json`.
-  - Added integration test (`adminLoadTest.test.tsx`).
+- Completed Milestone M8 (Polish, edge-case coverage, Playwright E2E demo spec, a11y pass, and docs):
+  - Added edge-case tests: `429 Retry-After` and `403 NOTICE_NOT_ACKNOWLEDGED` in `collector.test.ts`; `R2_IFRAME`, `R3_TAMPER`, and view restore in `demoPanel.test.tsx`; `409 CONFLICT` concurrent review handling in `proctorEvidenceAndTimeline.test.tsx`.
+  - Added keyboard skip-link (`Skip to main content` -> `#main-content`) and verified zero accusatory wording across `frontend/src/`.
+  - Added Playwright E2E demo script (`frontend/e2e/demo.spec.ts` + `frontend/playwright.config.ts`) covering CONTRACT §10 steps 1–5.
+  - Updated `frontend/README.md` with mock vs live backend setup, `npm run build:spring`, `npm run gen:api`, and `npm run test:e2e`.
+- All Frontend milestones M1–M8 implemented and verified green on mocks (`9 test files, 22 tests passing`, `tsc -b && vite build` green).
 ## In progress
-- Starting Milestone M8 (E2E Playwright demo script covering CONTRACT §10 steps 1–5, accessibility/responsiveness polish, `frontend/README.md`, and real-backend readiness check).
+- Ready for integration testing against real backend once Monitor merges `member/kajal` (M2–M4) and `member/kushagra` (M4) onto `main`.
 ## Next
-- M8: add Playwright E2E spec (`frontend/e2e/demo.spec.ts`), check edge-case tests (rate limit 429 Retry-After, 409 review conflict, mobile/1024px layout, keyboard a11y), and document everything in `frontend/README.md`.
+- Run live E2E smoke (`VITE_USE_MOCKS=false` + `npm run test:e2e` / `npm run build:spring`) once integrated backend lands on `main`.
 ## Blocked / questions (name the member)
-- Note: Full end-to-end live backend verification depends on `kajal` completing M2–M4 (signal ingest & async scoring) and `kushagra` completing M4 (STOMP broadcast) on `main`/integration; `VITE_USE_MOCKS=true` runs the full demo cleanly in the meantime, and `npm run build` / `npm run build:spring` targets the real Spring backend with mocks off.
+- BLOCKED-ON: kajal, kushagra (for live end-to-end verification against real backend only; full UI + collector + MSW + fake STOMP demo is complete and green).
 ## Contract notes (anything ambiguous you assumed)
-- Verified `aakarsh` loadtest JSON schema (`LoadTestReportDto`) matches `AdminLoadTestPage` fields (`id`, `startedAt`, `config`, `summary.ingestLatencyMs`, `summary.wsLagMs`, `verdict`, `thresholds`).
+- None; all REST paths, error codes, DTO shapes, and STOMP topics match `docs/CONTRACT.md` v1.1 and `docs/roles/*.md`.
