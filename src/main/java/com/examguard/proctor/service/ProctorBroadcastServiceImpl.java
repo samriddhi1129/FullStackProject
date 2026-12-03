@@ -76,7 +76,7 @@ public class ProctorBroadcastServiceImpl implements ProctorBroadcastService {
     }
 
     @PreDestroy
-    void shutdown() {
+    public void shutdown() {
         throttleScheduler.shutdownNow();
     }
 

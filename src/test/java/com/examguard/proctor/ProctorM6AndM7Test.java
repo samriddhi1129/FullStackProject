@@ -1,12 +1,6 @@
 package com.examguard.proctor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.timeout;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,8 +27,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -52,6 +46,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
@@ -88,6 +84,12 @@ class ProctorM6AndM7Test {
     private FlagRepository flagRepository;
 
     @Autowired
+    private ProctorFlagRepository proctorFlagRepository;
+
+    @Autowired
+    private AppUserRepository userRepository;
+
+    @Autowired
     private ExamSessionRepository sessionRepository;
 
     @Autowired
@@ -114,9 +116,8 @@ class ProctorM6AndM7Test {
 
         Instant t0 = Instant.parse("2026-06-06T10:00:00Z");
         ExamSession session = fixtures.createSession(
-            exam.getId(), candidate1.getId(), SessionStatus.ACTIVE,
-            t0, t0, null, t0, 0, 0, 0
-        );
+                exam.getId(), candidate1.getId(), SessionStatus.ACTIVE,
+                t0, t0, null, t0, 0, 0, 0);
 
         String proctorCookie = loginCookie("proctor1", "proctor123");
         WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
@@ -129,10 +130,10 @@ class ProctorM6AndM7Test {
         wsHeaders.add(HttpHeaders.COOKIE, proctorCookie);
 
         StompSession stompSession = client.connectAsync(
-            "ws://localhost:" + port + "/ws",
-            wsHeaders,
-            new StompSessionHandlerAdapter() { }
-        ).get(3, TimeUnit.SECONDS);
+                "ws://localhost:" + port + "/ws",
+                wsHeaders,
+                new StompSessionHandlerAdapter() {
+                }).get(3, TimeUnit.SECONDS);
 
         stompSession.subscribe("/topic/exams/" + exam.getId() + "/flags", new StompFrameHandler() {
             @Override
@@ -152,11 +153,10 @@ class ProctorM6AndM7Test {
             Thread.sleep(150);
 
             Flag flag = fixtures.raiseSyntheticFlag(
-                session.getId(), exam.getId(), "R1_OVERLAY", Severity.HIGH, 60,
-                "Fixed overlay observed",
-                "Full-viewport fixed element appeared above exam content",
-                t0.plusSeconds(10)
-            );
+                    session.getId(), exam.getId(), "R1_OVERLAY", Severity.HIGH, 60,
+                    "Fixed overlay observed",
+                    "Full-viewport fixed element appeared above exam content",
+                    t0.plusSeconds(10));
 
             WsEventEnvelope created = received.poll(2, TimeUnit.SECONDS);
             assertThat(created).isNotNull();
@@ -225,16 +225,25 @@ class ProctorM6AndM7Test {
         }
         flagRepository.saveAll(flags);
 
-        String plan = jdbcTemplate.queryForObject(
-            "EXPLAIN ANALYZE SELECT id, session_id, exam_id, rule_id, severity, score, status, "
-                + "title, summary, first_signal_at, last_signal_at, signal_count, created_at, updated_at "
-                + "FROM flag WHERE exam_id = ? AND status = ? AND severity = ? ORDER BY created_at DESC LIMIT 20",
-            String.class,
-            exam.getId(),
-            "OPEN",
-            "HIGH"
-        );
-        assertThat(plan).containsIgnoringCase("IDX_FLAG_EXAM_STATUS_SEVERITY");
+        String flagPlan = jdbcTemplate.queryForObject(
+                "EXPLAIN ANALYZE SELECT id, session_id, exam_id, rule_id, severity, score, status, "
+                        + "title, summary, first_signal_at, last_signal_at, signal_count, created_at, updated_at "
+                        + "FROM flag WHERE exam_id = ? AND status = ? AND severity = ? ORDER BY created_at DESC LIMIT 20",
+                String.class,
+                exam.getId(),
+                "OPEN",
+                "HIGH");
+        assertThat(flagPlan).containsIgnoringCase("IDX_FLAG_EXAM_STATUS_SEVERITY");
+
+        String sessionPlan = jdbcTemplate.queryForObject(
+                "EXPLAIN ANALYZE SELECT id, exam_id, candidate_id, status, notice_acked_at, started_at, ended_at, "
+                        + "last_signal_at, risk_score, signal_count, flag_count "
+                        + "FROM exam_session WHERE exam_id = ? AND status = ? AND risk_score >= ? ORDER BY risk_score DESC LIMIT 20",
+                String.class,
+                exam.getId(),
+                "ACTIVE",
+                50);
+        assertThat(sessionPlan).containsIgnoringCase("IDX_SESSION_EXAM_STATUS");
 
         MockHttpSession proctor1Session = loginAs("proctor1", "proctor123");
 
@@ -245,8 +254,8 @@ class ProctorM6AndM7Test {
                 .param("page", "0")
                 .param("size", "20")
                 .session(proctor1Session))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.total").value(250));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(250));
 
         mockMvc.perform(get("/api/exams/{examId}/sessions", exam.getId())
                 .param("status", "ACTIVE")
@@ -254,75 +263,89 @@ class ProctorM6AndM7Test {
                 .param("page", "0")
                 .param("size", "20")
                 .session(proctor1Session))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.total").value(250));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(250));
         long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNs);
         assertThat(elapsedMs).isLessThan(5000L);
     }
 
     @Test
     void m7BroadcastUnder500SessionsKeepsThrottleMapBoundedAndEvictsExpiredEntries() throws Exception {
-        FlagRepository mockFlagRepo = mock(FlagRepository.class);
-        ProctorFlagRepository mockProctorFlagRepo = mock(ProctorFlagRepository.class);
-        ExamSessionRepository mockSessionRepo = mock(ExamSessionRepository.class);
-        AppUserRepository mockUserRepo = mock(AppUserRepository.class);
-        SimpMessagingTemplate mockTemplate = mock(SimpMessagingTemplate.class);
+        AppUser admin = fixtures.requireUser("admin");
+        AppUser candidate1 = fixtures.requireUser("candidate1");
 
-        UUID examId = UUID.randomUUID();
-        UUID candidateId = UUID.randomUUID();
-        when(mockProctorFlagRepo.findDistinctSessionSeverities(any())).thenReturn(List.of());
-        when(mockUserRepo.findById(candidateId)).thenReturn(Optional.empty());
-        when(mockSessionRepo.findById(any())).thenAnswer(inv -> {
-            UUID sid = inv.getArgument(0);
+        Exam exam = fixtures.createExam("Proctor M7 Broadcast Exam", ExamStatus.ACTIVE, admin.getId());
+        createdExamIds.add(exam.getId());
+
+        Instant now = Instant.parse("2026-06-07T11:00:00Z");
+        List<ExamSession> sessions = new ArrayList<>(500);
+        for (int i = 0; i < 500; i++) {
             ExamSession s = new ExamSession();
-            s.setId(sid);
-            s.setExamId(examId);
-            s.setCandidateId(candidateId);
+            s.setExamId(exam.getId());
+            s.setCandidateId(candidate1.getId());
             s.setStatus(SessionStatus.ACTIVE);
+            s.setNoticeAckedAt(now);
+            s.setStartedAt(now);
+            s.setLastSignalAt(now);
             s.setRiskScore(60);
-            return Optional.of(s);
-        });
+            s.setSignalCount(1);
+            s.setFlagCount(0);
+            sessions.add(s);
+        }
+        sessions = sessionRepository.saveAll(sessions);
+
+        List<Message<?>> sentMessages = Collections.synchronizedList(new ArrayList<>());
+        MessageChannel recordingChannel = (message, timeout) -> {
+            sentMessages.add(message);
+            return true;
+        };
 
         ProctorBroadcastServiceImpl service = new ProctorBroadcastServiceImpl(
-            mockFlagRepo,
-            mockProctorFlagRepo,
-            mockSessionRepo,
-            mockUserRepo,
-            mockTemplate,
-            100L,
-            150L
-        );
+                flagRepository,
+                proctorFlagRepository,
+                sessionRepository,
+                userRepository,
+                new SimpMessagingTemplate(recordingChannel),
+                1000L,
+                200L);
 
-        List<UUID> sessionIds = new ArrayList<>(500);
-        for (int i = 0; i < 500; i++) {
-            sessionIds.add(UUID.randomUUID());
-        }
-
-        // Fire 3 rapid updates per session across 500 sessions (1500 events total)
-        for (int round = 0; round < 3; round++) {
-            for (UUID sid : sessionIds) {
-                service.onSessionChanged(new SessionChangedEvent(sid, examId));
+        try {
+            // Fire 3 rapid updates per session across 500 sessions (1500 events total)
+            for (ExamSession s : sessions) {
+                for (int round = 0; round < 3; round++) {
+                    service.onSessionChanged(new SessionChangedEvent(s.getId(), exam.getId()));
+                }
             }
+
+            assertThat(service.throttleMapSize()).isEqualTo(500);
+
+            // Wait up to 3s for initial 500 + 500 coalesced flushes = 1000 messages
+            // (coalesced from 1500)
+            long deadline = System.currentTimeMillis() + 3000L;
+            while (sentMessages.size() < 1000 && System.currentTimeMillis() < deadline) {
+                Thread.sleep(25);
+            }
+            assertThat(sentMessages.size()).isEqualTo(1000);
+            assertThat(sentMessages.get(0).getPayload()).isInstanceOf(WsEventEnvelope.class);
+            WsEventEnvelope sample = (WsEventEnvelope) sentMessages.get(0).getPayload();
+            assertThat(sample.type()).isEqualTo(WsEventType.SESSION_UPDATED);
+            assertThat(sample.examId()).isEqualTo(exam.getId());
+
+            Thread.sleep(250);
+            int evicted = service.evictExpiredThrottleEntries();
+            assertThat(evicted).isEqualTo(500);
+            assertThat(service.throttleMapSize()).isEqualTo(0);
+        } finally {
+            service.shutdown();
         }
-
-        assertThat(service.throttleMapSize()).isEqualTo(500);
-
-        // Wait for coalesced flushes + TTL expiry, then verify all 500 sessions received updates and map evicts to 0
-        verify(mockTemplate, timeout(2000).atLeast(500))
-            .convertAndSend(eq("/topic/exams/" + examId + "/sessions"), any(WsEventEnvelope.class));
-
-        Thread.sleep(250);
-        int evicted = service.evictExpiredThrottleEntries();
-        assertThat(evicted).isEqualTo(500);
-        assertThat(service.throttleMapSize()).isEqualTo(0);
     }
 
     private MockHttpSession loginAs(String username, String password) throws Exception {
         MvcResult res = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
-            .andExpect(status().isOk())
-            .andReturn();
+                .andExpect(status().isOk())
+                .andReturn();
         return (MockHttpSession) res.getRequest().getSession(false);
     }
 
@@ -330,10 +353,9 @@ class ProctorM6AndM7Test {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         ResponseEntity<String> res = restTemplate.postForEntity(
-            "/api/auth/login",
-            new HttpEntity<>("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}", headers),
-            String.class
-        );
+                "/api/auth/login",
+                new HttpEntity<>("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}", headers),
+                String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         List<String> cookies = res.getHeaders().get(HttpHeaders.SET_COOKIE);
         assertThat(cookies).isNotNull().isNotEmpty();
