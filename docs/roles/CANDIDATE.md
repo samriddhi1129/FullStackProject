@@ -17,7 +17,7 @@ Let an assigned candidate start a session, acknowledge the monitoring notice, re
 | `GET /api/sessions/{id}` | | `200 SessionSummaryDto` (own session only; candidates never see flags or scores of their own session — return `riskScore: null, flagCount: null, maxSeverity: null` for CANDIDATE role) | `403`, `404` |
 
 Behavioral requirements:
-- **Idempotent batches**: same `(sessionId, batchId)` twice -> `202 {duplicate:true}`; no double storage (use unique index).
+- **Idempotent batches**: same `(sessionId, batchId)` twice -> `202 {duplicate:true}`; no double storage (check `existsBySessionIdAndBatchId` first and serialize per session (striped lock) so concurrent retries cannot double-insert).
 - **Fast ack**: the POST returns after persisting signals (single batched `saveAll`), then scoring runs **asynchronously** on `scoringExecutor` after publishing `SignalsPersistedEvent`.
 - **Rate limit**: max 10 batches / 10 s per session (in-memory token bucket; Redis optional later). Excess -> 429 with `Retry-After`.
 - **Validation**: types from `SignalType`; `clientTime` within +/- 10 min of server time (else accept but clamp `serverTime` ordering and add `payload._skew=true`); payload size per signal <= 4 KB; unknown payload keys kept.
