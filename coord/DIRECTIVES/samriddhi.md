@@ -1,11 +1,11 @@
-# Directive for samriddhi — 2026-12-03T17:28:00+05:30 (monitor cycle 2)
-PRIORITY: Implement M4 Proctor live dashboard (`/proctor/exams`, `/proctor/exams/:id`) on mocks and fake STOMP bus.
-READ: docs/CONTRACT.md (§6-§7), docs/roles/FRONTEND.md (Proctor section, M4).
+# Directive for samriddhi — 2026-12-03T17:34:00+05:30 (monitor cycle 3)
+PRIORITY: Implement M5 flag evidence view (`/proctor/flags/:id`), review form, and session timeline (`/proctor/sessions/:id`).
+READ: docs/CONTRACT.md (§7), docs/roles/FRONTEND.md (Proctor section, M5).
 DO:
-1. Build `/proctor/exams` (assigned exams with open/high-flag counters) and `/proctor/exams/:id` (live flag feed with status/severity filters & sort, sessions table with risk bar, WebSocket status chip + reconnect refetch).
-2. Wire `subscribeToExamTopics` to live-update flags/sessions and include an ARIA live region + "Review cue — not proof" label wherever flags appear.
-3. Align MSW assignment role-mismatch response (`409` per `aakarsh` M2) when convenient; add Vitest/RTL tests for M4.
-4. Keep `npm test && npm run build` green, update `coord/STATUS/samriddhi.md`, and push `origin member/samriddhi`.
+1. Build `/proctor/flags/:id`: persistent "Review cue — not proof" banner, evidence signals (viewport rectangle thumbnail for `rect`/coverage + `zIndex`/`opacity`/`pointerEvents`), context signals, review form (required note for CONFIRMED/DISMISSED, 409 conflict handling), and review history.
+2. Build `/proctor/sessions/:id`: chronological timeline from `/api/sessions/:id/timeline` with severity colour + label, `includeBenign` toggle, and click-to-evidence link.
+3. Add Vitest/RTL tests for review validation/409 and timeline rendering; keep `npm test && npm run build` green.
+4. Update `coord/STATUS/samriddhi.md` and push `origin member/samriddhi`.
 DON'T: Edit files outside `frontend/` and `coord/STATUS/samriddhi.md`.
-CONTRACT: v1.1 (M2-M3 collector & DemoPanel verified conformant).
-EXPECT: M4 proctor dashboard + tests green by next cycle.
+CONTRACT: v1.1 (M1-M4 verified conformant).
+EXPECT: M5 evidence + review + timeline pages green by next cycle.
