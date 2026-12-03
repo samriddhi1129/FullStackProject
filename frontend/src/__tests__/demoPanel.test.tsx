@@ -64,5 +64,23 @@ describe('DemoPanel & Signal Scoring Integration (M3)', () => {
       const flags = mockDb.flags.filter((f) => f.sessionId === sessionId);
       expect(flags.some((f) => f.ruleId === 'R4_VIS_LONG')).toBe(true);
     }, { timeout: 3000 });
+
+    // Trigger 3: Inject iframe overlay -> R2_IFRAME flag
+    await user.click(screen.getByRole('button', { name: /Inject iframe overlay/i }));
+    await waitFor(() => {
+      const flags = mockDb.flags.filter((f) => f.sessionId === sessionId);
+      expect(flags.some((f) => f.ruleId === 'R2_IFRAME')).toBe(true);
+    }, { timeout: 3000 });
+
+    // Trigger 4: Tamper protected element -> R3_TAMPER flag
+    await user.click(screen.getByRole('button', { name: /Tamper protected element/i }));
+    await waitFor(() => {
+      const flags = mockDb.flags.filter((f) => f.sessionId === sessionId);
+      expect(flags.some((f) => f.ruleId === 'R3_TAMPER')).toBe(true);
+    }, { timeout: 3000 });
+
+    // Restore view restores protected element visibility
+    await user.click(screen.getByRole('button', { name: /Restore view/i }));
+    expect(document.getElementById('exam-questions-container')?.style.display).toBe('');
   });
 });

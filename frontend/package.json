@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "npx playwright test",
     "gen:api": "npx openapi-typescript http://localhost:8080/v3/api-docs -o src/api/openapi.d.ts"
   },
   "dependencies": {

@@ -47,6 +47,9 @@ export function AppShell({ wsStatus }: { wsStatus?: WsConnectionStatus }) {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="topbar">
         <div className="topbar-left">
           <div className="brand">
@@ -101,7 +104,7 @@ export function AppShell({ wsStatus }: { wsStatus?: WsConnectionStatus }) {
         </div>
       </header>
 
-      <main className="main-content">
+      <main id="main-content" className="main-content">
         <Outlet />
       </main>
     </div>

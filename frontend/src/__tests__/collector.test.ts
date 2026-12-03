@@ -151,4 +151,60 @@ describe('ExamCollector (M3)', () => {
     expect(fatalErrors).toEqual(['SESSION_CLOSED']);
     expect(collector.getStats().stopped).toBe(true);
   });
+
+  it('honors 429 Retry-After header and stops on 403 NOTICE_NOT_ACKNOWLEDGED', async () => {
+    const { sessionId, examRoot } = setupActiveSession();
+    const seenBatchIds: string[] = [];
+    let attempt = 0;
+
+    server.use(
+      http.post('/api/sessions/:id/signals', async ({ request }) => {
+        attempt += 1;
+        const body = (await request.json()) as SignalBatchRequest;
+        seenBatchIds.push(body.batchId);
+        if (attempt === 1) {
+          return HttpResponse.json(
+            { status: 429, code: 'RATE_LIMITED', message: 'Slow down' },
+            { status: 429, headers: { 'Retry-After': '2' } },
+          );
+        }
+        if (attempt === 2) {
+          return HttpResponse.json({ accepted: 1, duplicate: false, nextExpectedSeq: 2 }, { status: 202 });
+        }
+        return HttpResponse.json(
+          { status: 403, code: 'NOTICE_NOT_ACKNOWLEDGED', message: 'Notice ack required' },
+          { status: 403 },
+        );
+      }),
+    );
+
+    vi.useFakeTimers();
+    const fatalErrors: string[] = [];
+    const collector = new ExamCollector({
+      sessionId,
+      examRoot,
+      flushIntervalMs: 60_000,
+      onFatalError: (err) => fatalErrors.push(err.code),
+    });
+    collector.start();
+
+    collector.emit('WINDOW_BLUR', {});
+    await collector.flush();
+    expect(seenBatchIds).toHaveLength(1);
+
+    // At 1500ms (< 2s Retry-After), should NOT have retried yet
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(seenBatchIds).toHaveLength(1);
+
+    // After 2s total, retries with same batchId
+    await vi.advanceTimersByTimeAsync(600);
+    expect(seenBatchIds).toHaveLength(2);
+    expect(seenBatchIds[0]).toBe(seenBatchIds[1]);
+
+    // Next batch hits 403 NOTICE_NOT_ACKNOWLEDGED -> stops collector
+    collector.emit('WINDOW_FOCUS', { blurredForMs: 500 });
+    await collector.flush();
+    expect(fatalErrors).toEqual(['NOTICE_NOT_ACKNOWLEDGED']);
+    expect(collector.getStats().stopped).toBe(true);
+  });
 });
