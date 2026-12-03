@@ -1,7 +1,9 @@
 package com.examguard.admin.controller;
 
+import com.examguard.admin.dto.LoadTestSeedRequest;
+import com.examguard.admin.dto.LoadTestSeedResponse;
 import com.examguard.admin.service.LoadTestService;
-import com.examguard.common.error.ApiException;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,23 +31,24 @@ public class LoadTestController {
 
     @PostMapping("/seed")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> seedLoadTest() {
-        throw ApiException.notImplemented("POST /api/admin/loadtest/seed");
+    public LoadTestSeedResponse seedLoadTest(@Valid @RequestBody(required = false) LoadTestSeedRequest request) {
+        LoadTestSeedRequest effective = request == null ? new LoadTestSeedRequest(null, null, null) : request;
+        return loadTestService.seedLoadTest(effective);
     }
 
     @DeleteMapping("/{examId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cleanupLoadTest(@PathVariable UUID examId) {
-        throw ApiException.notImplemented("DELETE /api/admin/loadtest/" + examId);
+        loadTestService.cleanupLoadTest(examId);
     }
 
     @GetMapping("/results")
     public List<Map<String, Object>> listResults() {
-        throw ApiException.notImplemented("GET /api/admin/loadtest/results");
+        return loadTestService.listResults();
     }
 
     @GetMapping("/results/{id}")
     public Map<String, Object> getResult(@PathVariable String id) {
-        throw ApiException.notImplemented("GET /api/admin/loadtest/results/" + id);
+        return loadTestService.getResult(id);
     }
 }
