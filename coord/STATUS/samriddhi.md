@@ -1,20 +1,18 @@
-# STATUS samriddhi — 2026-12-03T17:15:30+05:30
-Role: FRONTEND   Branch: member/samriddhi   HEAD: 6f396b4
-Build: green   Tests: 8 passing / 0 failing
+# STATUS samriddhi — 2026-12-03T17:20:05+05:30
+Role: FRONTEND   Branch: member/samriddhi   HEAD: c017197
+Build: green   Tests: 10 passing / 0 failing
 ## Done since last update
-- Completed Milestone M1:
-  - Scaffolded Vite + React 18 + TypeScript app in `frontend/` with `/api`, `/actuator`, `/ws`, `/ws-sockjs` proxy to `http://localhost:8080` and `build:spring` script (`frontend/scripts/copy-to-spring.mjs`).
-  - Hand-wrote CONTRACT §4/§6/§7 types and Zod schemas (`frontend/src/api/types.ts`, `schemas.ts`), plus fetch wrapper (`client.ts`) with `credentials: "include"` and global 401/403 handling.
-  - Built MSW v2 mock server (`frontend/src/mocks/`) implementing Auth, Admin, Candidate, and Proctor endpoints plus a fake STOMP bus (`fakeStomp.ts`) and unified `wsClient.ts`.
-  - Implemented `LoginPage`, `AuthContext`, `AppShell` (role nav, logout, REST health + WS status badges), `ForbiddenPage`, and role-based routing.
-  - Added Vitest + Testing Library suite (`auth.test.tsx`, `apiClient.test.ts`).
+- Completed Milestone M2 (Candidate flow end-to-end on mocks):
+  - `CandidateExamsPage` (`/candidate/exams`): lists active assigned exams and starts/resumes sessions via `POST /api/exams/{id}/sessions`.
+  - `CandidateNoticePage` (`/candidate/session/:id/notice`): displays verbatim `noticeText`, explicit "What IS collected" / "What is NOT collected" lists, required consent checkbox, `409 CONFLICT` notice-version refresh handling, and `POST /api/sessions/{id}/ack-notice`.
+  - `CandidateExamPage` (`/candidate/session/:id/exam`): fetches `/paper`, enforces `403 NOTICE_NOT_ACKNOWLEDGED` redirect to `/notice`, displays persistent monitoring banner + notice modal, countdown timer, 5 demo questions inside `[data-exam-protected="true"]` container, and `POST /api/sessions/{id}/end`.
+  - Added integration tests in `candidateFlow.test.tsx`.
 ## In progress
-- Starting Milestone M2 (Candidate flow end-to-end on mocks: exam list -> notice -> exam page).
+- Starting Milestone M3 (Collector module + unit tests + 5-trigger demo panel wired to `POST signals`).
 ## Next
-- M2 Candidate pages (`/candidate/exams`, `/candidate/session/:id/notice`, `/candidate/session/:id/exam`).
-- M3 Collector module (`frontend/src/collector/`) + unit tests + 5-trigger demo panel.
+- M3 `frontend/src/collector/` pure TS module + jsdom unit tests + DemoPanel in `CandidateExamPage`.
+- M4 Proctor live dashboard + WebSocket feed.
 ## Blocked / questions (name the member)
 - None (running against MSW mocks via `VITE_USE_MOCKS=true`).
 ## Contract notes (anything ambiguous you assumed)
-- `AppShell` checks `GET /actuator/health` for the REST status badge (`application.yml` exposes `health,info`).
-- Added `frontend/.gitignore` for `*.tsbuildinfo`, `.env.local`, `dist/`, `node_modules/`.
+- On direct load/refresh of `/candidate/session/:id/notice` without router state, the page fetches `GET /api/sessions/{id}` followed by `GET /api/exams/{examId}` to display the latest `noticeText` and `noticeVersion`.
